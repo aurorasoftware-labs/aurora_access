@@ -41,9 +41,56 @@ export default function WebReader({
       </div>
       <section className="panel">
         <p>
-          Supported sources: en.wikipedia.org, developer.mozilla.org,
-          www.w3.org. Only HTTPS pages with article/main markup are supported.
-          Authentication, redirects and paywalls are not bypassed.
+          For other sites, use the Aurora browser extension to send selected
+          text or the visible article directly to Reader without screenshots.{" "}
+          <a
+            className="button"
+            href="/downloads/aurora-browser-extension.zip"
+            download
+          >
+            Download browser extension
+          </a>
+        </p>
+        <label>
+          Or open a saved webpage / text file
+          <input
+            type="file"
+            accept=".html,.htm,.txt,.md"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              if (file.size > 2 * 1024 * 1024) {
+                setStatus("Choose a file up to 2 MB.");
+                return;
+              }
+              const source = await file.text();
+              if (/\.html?$/i.test(file.name)) {
+                const doc = new DOMParser().parseFromString(
+                  source,
+                  "text/html",
+                );
+                doc
+                  .querySelectorAll(
+                    "script,style,nav,header,footer,form,iframe,object,embed",
+                  )
+                  .forEach((node) => node.remove());
+                setText(
+                  (
+                    doc.querySelector("article,main") || doc.body
+                  ).textContent?.slice(0, 100000) || "",
+                );
+              } else setText(source.slice(0, 100000));
+              setStatus(
+                "File read locally. Review reading order before continuing.",
+              );
+            }}
+          />
+        </label>
+        <p>
+          Supported sources: Wikipedia language sites, MDN, W3C, Microsoft
+          Learn, Firebase, Cloudflare and Google AI docs. Only HTTPS pages with
+          article/main markup are supported. Authentication, redirects and
+          paywalls are not bypassed.
         </p>
         <label>
           Public article URL

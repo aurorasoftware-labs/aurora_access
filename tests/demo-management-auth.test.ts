@@ -25,6 +25,7 @@ test("demo manager can view allowances but cannot change system configuration", 
   });
   expect((await admin(request("/api/admin/demo"), env)).status).toBe(200);
   expect((await admin(request("/api/admin"), env)).status).toBe(403);
+  expect((await admin(request("/api/admin/users"), env)).status).toBe(403);
 });
 test("ordinary signed-in accounts cannot manage allowances", async () => {
   verifier.verify.mockResolvedValue({

@@ -1,3 +1,5 @@
+import { operationalSnapshot } from "./operational";
+import { firebaseUserCount, type FirebaseMetricsEnv } from "./firebase-metrics";
 import { boundedBody } from "./body";
 import { manageDemo, type DemoQuotaEnv } from "./demo-quota";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -22,7 +24,8 @@ const keys = createRemoteJWKSet(
 );
 export async function admin(
   req: Request,
-  env: { FIREBASE_PROJECT_ID?: string; STATE?: KV } & DemoQuotaEnv,
+  env: { FIREBASE_PROJECT_ID?: string; STATE?: KV } & DemoQuotaEnv &
+    FirebaseMetricsEnv,
 ) {
   const token = req.headers.get("Authorization")?.replace(/^Bearer /, "");
   if (!token || !env.FIREBASE_PROJECT_ID)
@@ -49,6 +52,21 @@ export async function admin(
         { status: 403 },
       );
     if (managingDemo) return await manageDemo(req, env, payload.sub);
+    if (new URL(req.url).pathname === "/api/admin/users") {
+      if (req.method !== "GET")
+        return Response.json({ error: "Method not allowed" }, { status: 405 });
+      try {
+        return Response.json(await firebaseUserCount(env));
+      } catch {
+        return Response.json(
+          {
+            error:
+              "Firebase user-count integration could not complete. Check its server-side configuration.",
+          },
+          { status: 503 },
+        );
+      }
+    }
     if (!env.STATE)
       return new Response(
         JSON.stringify({ error: "Operational storage is unavailable." }),
@@ -97,6 +115,10 @@ export async function admin(
           stats: JSON.parse((await env.STATE!.get(key.name)) || "{}"),
         })),
       ),
+      operations: await operationalSnapshot(env),
+      firebaseUserCountConfigured: Boolean(
+        env.FIREBASE_METRICS_SERVICE_ACCOUNT,
+      ),
       metrics: JSON.parse((await env.STATE.get("metrics")) || "{}"),
       audit: await Promise.all(
         audit.keys.map(async (k) =>
@@ -105,7 +127,7 @@ export async function admin(
       ),
       limitations: [
         "Metrics are approximate aggregates, not billing counters.",
-        "User-count and provider billing metrics require additional account APIs.",
+        "Project-wide user count needs a read-only Firebase metrics credential. Provider billing totals are not inferred from tokens.",
       ],
     });
   } catch {

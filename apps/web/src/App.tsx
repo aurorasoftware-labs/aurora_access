@@ -1,3 +1,4 @@
+import PreferredVoice from "./PreferredVoice";
 import Login from "./Login";
 import {
   PersonalKeys,
@@ -205,7 +206,36 @@ export default function App() {
     };
   }, []);
   useEffect(() => {
-    document.title = `${["/login", "/auth/login"].includes(location.pathname) ? "Sign in" : (tools.find((t) => location.pathname.includes(t.id))?.name ?? "Workspace")} · Aurora Access`;
+    const pageNames: Record<string, string> = {
+      "/": "Overview",
+      "/login": "Sign in",
+      "/auth/login": "Sign in",
+      "/settings": "Accessibility settings",
+      "/classroom": "Classroom",
+      "/account": "My account",
+      "/admin": "Management",
+      "/management": "Management",
+      "/audit": "Accessibility audit",
+      "/web": "Web Reader",
+      "/media": "Media",
+      "/demo": "Guided demo",
+      "/status": "Service status",
+      "/screen": "Screen Assist",
+      "/companion": "Windows companion",
+      "/welcome": "Quick setup",
+      "/saved": "Saved content",
+      "/history": "Processing history",
+      "/feedback": "Feedback",
+      "/privacy": "Privacy",
+      "/terms": "Terms",
+      "/about": "About",
+      "/features": "Features",
+      "/how-it-works": "How it works",
+      "/faq": "FAQ",
+      "/help": "Help",
+      "/accessibility": "Accessibility statement",
+    };
+    document.title = `${pageNames[location.pathname] || tools.find((t) => location.pathname === "/" + t.id)?.name || "Workspace"} · Aurora Access`;
     setMenu(false);
     main.current?.focus();
   }, [location.pathname]);
@@ -229,6 +259,34 @@ export default function App() {
     !location.state.returnTo.startsWith("//")
       ? location.state.returnTo
       : "/";
+  useEffect(() => {
+    function receive(event: MessageEvent) {
+      const data = event.data;
+      if (
+        event.origin !== window.location.origin ||
+        event.source !== window ||
+        data?.type !== "AURORA_BROWSER_TEXT" ||
+        typeof data.text !== "string" ||
+        !data.text.trim() ||
+        data.text.length > 100000 ||
+        typeof data.nonce !== "string"
+      )
+        return;
+      setText(data.text);
+      setOriginal("");
+      setResult("");
+      setStatus(
+        "Browser text imported locally. Review it before reading or processing.",
+      );
+      window.postMessage(
+        { type: "AURORA_BROWSER_TEXT_ACK", nonce: data.nonce },
+        window.location.origin,
+      );
+      navigate("/reader", { replace: true });
+    }
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, [navigate]);
   function transfer(value: string, to: string) {
     setText(value);
     setResult("");
@@ -268,7 +326,9 @@ export default function App() {
       <Navigate
         to="/login"
         replace
-        state={{ returnTo: location.pathname + location.search }}
+        state={{
+          returnTo: location.pathname + location.search + location.hash,
+        }}
       />
     );
   return (
@@ -699,6 +759,10 @@ export default function App() {
                         <option value="mono">Monospaced</option>
                       </select>
                     </label>
+                    <PreferredVoice
+                      value={prefs.voice}
+                      onChange={(voice) => setPrefs({ ...prefs, voice })}
+                    />
                     <label>
                       Preferred spoken language
                       <select
@@ -718,6 +782,22 @@ export default function App() {
                         ].map((l) => (
                           <option key={l}>{l}</option>
                         ))}
+                      </select>
+                    </label>
+                    <label>
+                      Caption background
+                      <select
+                        value={prefs.captionBackground}
+                        onChange={(e) =>
+                          setPrefs({
+                            ...prefs,
+                            captionBackground: e.target.value as
+                              "black" | "navy",
+                          })
+                        }
+                      >
+                        <option value="black">Black</option>
+                        <option value="navy">Navy</option>
                       </select>
                     </label>
                     <label>
@@ -1090,6 +1170,14 @@ function Reader({
     speechSynthesis.speak(utterance);
     status("Reading aloud.");
   }
+  useEffect(() => {
+    const startReading = () => {
+      if (text.trim()) read();
+    };
+    window.addEventListener("aurora-start-reading", startReading);
+    return () =>
+      window.removeEventListener("aurora-start-reading", startReading);
+  }, [text, position, voice, rate, pitch, volume, prefs.language, voices]);
   return (
     <>
       <PageTitle
@@ -1292,6 +1380,8 @@ function Captions({
   const recognition = useRef<Recognition | null>(null);
   const started = useRef(0);
   const [recording, setRecording] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [captionMode, setCaptionMode] = useState("Classroom");
   const [transcript, setTranscript] = useState("");
   const [interim, setInterim] = useState("");
   const [segments, setSegments] = useState<Segment[]>([]);
@@ -1353,6 +1443,7 @@ function Captions({
     try {
       r.start();
       setRecording(true);
+      setPaused(false);
       status("Microphone active. Listening for captions.");
     } catch {
       status("Could not start microphone. Try again.");
@@ -1366,6 +1457,19 @@ function Captions({
       />
       <section className="panel">
         <div className="settings-grid">
+          <label>
+            Caption mode
+            <select
+              value={captionMode}
+              onChange={(e) => setCaptionMode(e.target.value)}
+            >
+              {["Classroom", "Conversation", "Presentation", "Meeting"].map(
+                (mode) => (
+                  <option key={mode}>{mode}</option>
+                ),
+              )}
+            </select>
+          </label>
           <label>
             Spoken language
             <select
@@ -1400,27 +1504,60 @@ function Captions({
         <div
           className="caption-display"
           ref={display}
-          style={{ fontSize: size }}
+          style={{
+            fontSize:
+              captionMode === "Presentation" ? Math.max(size, 40) : size,
+            background: prefs.captionBackground === "navy" ? "#10213f" : "#000",
+            color: "#fff",
+          }}
         >
           <span className="record-indicator" role="status">
             {recording ? "● Microphone active" : "Microphone off"}
           </span>
-          <p>{interim || transcript || "Your words will appear here."}</p>
+          <p>
+            {interim ||
+              (captionMode === "Conversation"
+                ? segments
+                    .slice(-3)
+                    .map((segment) => segment.text)
+                    .join(" ") || transcript
+                : transcript) ||
+              "Your words will appear here."}
+          </p>
+          {captionMode === "Meeting" && (
+            <p className="muted">
+              {segments.length} completed caption segments · no speaker
+              identification
+            </p>
+          )}
         </div>
         <div className="actions">
           <button className="primary" disabled={recording} onClick={start}>
             <Mic size={16} />
-            Start captions
+            {paused ? "Resume captions" : "Start captions"}
           </button>
           <button
             disabled={!recording}
             onClick={() => {
               recognition.current?.stop();
               setRecording(false);
-              status("Captioning paused.");
+              setPaused(true);
+              status("Captioning paused. Choose Resume captions to continue.");
             }}
           >
-            Pause / stop
+            Pause
+          </button>
+          <button
+            disabled={!recording && !paused}
+            onClick={() => {
+              recognition.current?.stop();
+              setRecording(false);
+              setPaused(false);
+              setInterim("");
+              status("Captioning stopped. Your transcript remains available.");
+            }}
+          >
+            Stop captions
           </button>
           <button
             onClick={() =>
@@ -1448,6 +1585,21 @@ function Captions({
           on your browser.
         </p>
         <div className="actions">
+          <button
+            disabled={!transcript}
+            onClick={() =>
+              navigator.clipboard
+                .writeText(transcript)
+                .then(() => status("Transcript copied."))
+                .catch(() =>
+                  status(
+                    "Clipboard is unavailable. Select the transcript text to copy it.",
+                  ),
+                )
+            }
+          >
+            Copy transcript
+          </button>
           <button
             disabled={!transcript}
             onClick={() => download(transcript, "aurora-transcript.txt")}
@@ -1502,7 +1654,10 @@ function Transform({
 }) {
   const { providers } = usePersonalProviders();
   const [image, setImage] = useState("");
-  const [mode, setMode] = useState("Quick description");
+  const [mode, setMode] = useState(
+    kind === "vision" ? "Quick description" : "Simple",
+  );
+  const [format, setFormat] = useState("rewrite");
   const [language, setLanguage] = useState("Hindi");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1539,6 +1694,7 @@ function Transform({
             text,
             image: kind === "vision" ? image : undefined,
             mode,
+            format,
             language,
             consent,
           }),
@@ -1688,6 +1844,21 @@ function Transform({
             )}
           </>
         )}
+        {kind === "simplify" && (
+          <label>
+            Output format
+            <select
+              value={format}
+              onChange={(e) => setFormat(e.target.value)}
+              disabled={busy}
+            >
+              <option value="rewrite">Simplified text</option>
+              <option value="takeaways">Key takeaways</option>
+              <option value="glossary">Glossary of terms</option>
+              <option value="steps">Step-by-step explanation</option>
+            </select>
+          </label>
+        )}
         <PersonalKeyHint />
         <label className="consent">
           <input
@@ -1712,7 +1883,13 @@ function Transform({
                 ? "Describe image"
                 : kind === "translate"
                   ? "Translate content"
-                  : "Simplify content"}
+                  : format === "glossary"
+                    ? "Create glossary"
+                    : format === "takeaways"
+                      ? "Extract key takeaways"
+                      : format === "steps"
+                        ? "Explain step by step"
+                        : "Simplify content"}
             <ArrowRight size={16} />
           </button>
           {kind === "simplify" && (
@@ -1868,11 +2045,13 @@ function VoiceControl({
         setPrefs({ ...prefs, size: Math.min(28, prefs.size + 2) });
       else if (command === "enable high contrast")
         setPrefs({ ...prefs, theme: "contrast" });
+      else if (command === "start reading")
+        window.dispatchEvent(new Event("aurora-start-reading"));
       else if (command === "pause reading") window.speechSynthesis?.pause();
       else if (command === "stop reading") window.speechSynthesis?.cancel();
       else
         status(
-          "Command not recognised. Say go home, open image reader, open document reader, open captions, open settings, show help, increase text size, enable high contrast, pause reading or stop reading.",
+          "Command not recognised. Say go home, open image reader, open document reader, open captions, open settings, show help, increase text size, enable high contrast, start reading, pause reading or stop reading.",
         );
     };
     r.onend = () => setListening(false);

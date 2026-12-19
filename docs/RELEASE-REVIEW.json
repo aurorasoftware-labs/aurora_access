@@ -1,0 +1,68 @@
+{
+  "at": "2026-12-19T17:31:01.778538+00:00",
+  "build": "passed",
+  "focusedChecks": {
+    "passed": 15,
+    "providerCalls": 0
+  },
+  "productionDependencyAdvisories": 0,
+  "userAcceptance": {
+    "previousLiveFlows": "user reported all working",
+    "reportedOn": "2026-12-19",
+    "detailedLogSupplied": false
+  },
+  "initialAssets": [
+    {
+      "asset": "/assets/index-D5w1Q2fN.js",
+      "bytes": 476226,
+      "gzipBytes": 150396
+    },
+    {
+      "asset": "/assets/index-DJXcCMGh.css",
+      "bytes": 19973,
+      "gzipBytes": 5537
+    }
+  ],
+  "browserObservations": {
+    "environment": "local development, ChatGPT browser, width 1280",
+    "routes": [
+      {
+        "route": "/simplify",
+        "state": "Glossary selected",
+        "axeViolations": 0,
+        "axeIncomplete": 0,
+        "horizontalOverflow": false,
+        "domContentLoadedMs": 751,
+        "loadMs": 782
+      },
+      {
+        "route": "/audit",
+        "state": "contrast checker visible",
+        "axeViolations": 0,
+        "axeIncomplete": 0,
+        "horizontalOverflow": false,
+        "domContentLoadedMs": 487,
+        "loadMs": 545
+      },
+      {
+        "route": "/captions",
+        "state": "Presentation selected, microphone off",
+        "axeViolations": 0,
+        "axeIncomplete": 0,
+        "horizontalOverflow": false,
+        "domContentLoadedMs": 164,
+        "loadMs": 169
+      }
+    ]
+  },
+  "offline": "built-worker install and navigation fallback verified in isolated runtime; not a new browser-offline end-to-end claim",
+  "browserExtension": "packaged; single-use destination isolation checked; installed-extension live acceptance pending",
+  "windowsSignature": "NotSigned",
+  "remainingExternalActivation": [
+    "confirmed management account",
+    "read-only Firebase metrics credential",
+    "signing certificate if signed Windows distribution required",
+    "browser extension install/publication"
+  ],
+  "scope": "No Lighthouse score, full WCAG certification or universal native-app compatibility claimed."
+}

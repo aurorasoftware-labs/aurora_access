@@ -31,6 +31,7 @@ type Env = OwnerProviderEnv &
     ALLOWED_ORIGIN: string;
     STATE?: KV;
     FIREBASE_PROJECT_ID?: string;
+    FIREBASE_METRICS_SERVICE_ACCOUNT?: string;
     MEDIA_QUEUE?: { send(value: unknown): Promise<void> };
     PROVIDERS?: string;
     GROQ_API_KEY?: string;
@@ -48,6 +49,9 @@ const schema = z.object({
   text: z.string().max(40000).default(""),
   image: z.string().max(7000000).optional(),
   mode: z.string().max(100).default("Quick description"),
+  format: z
+    .enum(["rewrite", "takeaways", "glossary", "steps"])
+    .default("rewrite"),
   language: z.string().max(60).default("English"),
   consent: z.literal(true),
   providers: z
@@ -83,7 +87,13 @@ export async function route(
             ? `Translate into ${input.language}, preserving meaning.`
             : input.operation === "summary"
               ? "Summarise accurately without adding claims."
-              : `Simplify in ${input.mode} language, preserving meaning and explaining terminology.`;
+              : input.format === "glossary"
+                ? `Create a glossary of unfamiliar terms found in the source. Use term — plain-language definition pairs in ${input.mode} language. Do not invent terms or claim definitions unsupported by the context.`
+                : input.format === "takeaways"
+                  ? `Extract the key takeaways as a short bulleted list in ${input.mode} language. Preserve qualifications and source meaning.`
+                  : input.format === "steps"
+                    ? `Explain the source step by step in ${input.mode} language, using numbered steps. Distinguish described processes from instructions and do not invent missing steps.`
+                    : `Simplify in ${input.mode} language, preserving meaning and explaining terminology. Break long passages into readable sections.`;
       const content = input.image
         ? [
             { type: "text", text: input.text || "Describe this image." },
@@ -172,7 +182,9 @@ export default {
     if (origin && permitted) headers["Access-Control-Allow-Origin"] = origin;
     if (
       req.method !== "OPTIONS" &&
-      (path === "/api/admin" || path === "/api/admin/demo")
+      (path === "/api/admin" ||
+        path === "/api/admin/demo" ||
+        path === "/api/admin/users")
     ) {
       if (req.method === "POST" && !permitted)
         return reply({ error: "Origin not allowed" }, 403);
@@ -268,7 +280,11 @@ export default {
           req,
           env,
           (providers, input) =>
-            route(providers, input, monitoredFetch(env.STATE)),
+            route(
+              providers,
+              { ...input, format: "rewrite" },
+              monitoredFetch(env.STATE),
+            ),
           async () => {
             const reservation = await reserveDemo(env, id);
             quota = reservation.quota;
@@ -303,6 +319,17 @@ export default {
       }
     }
     if (path === "/api/jobs") {
+      if (req.method === "POST") {
+        const jobConfig = JSON.parse((await env.STATE?.get("config")) || "{}");
+        if (jobConfig.maintenance || jobConfig.flags?.media === false)
+          return reply(
+            {
+              error:
+                "New media jobs are temporarily disabled. Existing jobs can still be checked or cancelled.",
+            },
+            503,
+          );
+      }
       const r = await jobs(req, env);
       for (const [k, v] of Object.entries(headers)) r.headers.set(k, v);
       return r;
@@ -320,6 +347,15 @@ export default {
           error:
             "Service maintenance is enabled. Local Reader remains available.",
         },
+        503,
+      );
+    if (
+      (path === "/api/transcribe" && config.flags?.media === false) ||
+      (["/api/web", "/api/web-html"].includes(path) &&
+        config.flags?.web === false)
+    )
+      return reply(
+        { error: "This feature is temporarily disabled by the administrator." },
         503,
       );
     if (path === "/api/web" || path === "/api/web-html") {

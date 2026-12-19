@@ -1,4 +1,6 @@
-# Live verification checklist (not executed)
+# Live verification and acceptance
+
+On 2026-12-19 the user reported completing previous live verification and stated that all flows worked. This is user-reported acceptance; detailed inputs/browser logs were not supplied. The steps below remain a reproducible checklist, rather than a claim that the assistant executed every item. New release checks are recorded separately in RELEASE-REVIEW.json.
 
 1. Start as guest; navigate every route by keyboard, inspect focus order and mobile/200% zoom layout.
 2. Upload PNG/JPEG/WebP, consent, obtain a genuine description, ask a follow-up and pass text to Reader/Simplify/Translate. Repeat with provider failure and absent credentials.

@@ -1,4 +1,5 @@
 import AxeAudit from "./AxeAudit";
+import Contrast from "./Contrast";
 import { useState } from "react";
 type Finding = {
   severity: string;
@@ -198,6 +199,7 @@ export default function Audit() {
         </p>
       </section>
       <AxeAudit initialHtml={html} />
+      <Contrast />
       <section className="panel">
         <label>
           HTML to review

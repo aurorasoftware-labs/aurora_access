@@ -26,7 +26,24 @@ jobs:
       - name: Compile native Windows reader
         shell: powershell
         run: ./scripts/build-companion.ps1
+      - name: Package and optionally sign Windows reader
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_PFX_B64: ${{ secrets.WINDOWS_SIGNING_PFX_B64 }}
+          WINDOWS_SIGNING_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: ./scripts/package-companion.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: AuroraAccess-Windows-Companion
-          path: .deploy/companion/AuroraAccess.Companion.exe
+          path: .deploy/companion/
+  browser-extension:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package browser reader
+        shell: pwsh
+        run: ./scripts/package-extension.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AuroraAccess-Browser-Extension
+          path: public/downloads/aurora-browser-extension.zip

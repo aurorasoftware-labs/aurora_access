@@ -1123,3 +1123,18 @@ input[type="checkbox"] {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+
+.operations-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 16px;
+}
+.operations-grid dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.operations-grid dd {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+}

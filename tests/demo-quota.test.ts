@@ -1,3 +1,4 @@
+import { operationalSnapshot, queueObservation } from "../apps/api/operational";
 import { afterEach, expect, test } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -23,9 +24,16 @@ function environment() {
       "utf8",
     ),
   );
+  db.exec(
+    readFileSync(
+      new URL("../migrations/0002_queue_observations.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   function prepare(sql: string, values: unknown[] = []) {
     return {
       bind: (...args: unknown[]) => prepare(sql, args),
+      run: async () => db.prepare(sql).run(...(values as [])),
       all: async () => ({ results: db.prepare(sql).all(...(values as [])) }),
       execute: () => ({ results: db.prepare(sql).all(...(values as [])) }),
     };
@@ -160,4 +168,28 @@ test("API blocks exhaustion and unauthenticated management without invoking prov
   expect((await api.fetch(request("/api/admin/demo"), runtime)).status).toBe(
     401,
   );
+});
+
+test("queue statistics expose aggregate states and omit expired observations and job identities", async () => {
+  const { env, db } = environment();
+  await queueObservation(
+    env,
+    "synthetic-private-job-id",
+    "processing",
+    Date.now(),
+  );
+  expect((await operationalSnapshot(env)).queue).toMatchObject([
+    { status: "processing", count: 1 },
+  ]);
+  await queueObservation(
+    env,
+    "synthetic-private-job-id",
+    "complete",
+    Date.now(),
+  );
+  const snapshot = await operationalSnapshot(env);
+  expect(snapshot.queue).toMatchObject([{ status: "complete", count: 1 }]);
+  expect(JSON.stringify(snapshot)).not.toContain("synthetic-private-job-id");
+  db.prepare("UPDATE queue_observations SET expiresAt=0").run();
+  expect((await operationalSnapshot(env)).queue).toEqual([]);
 });
