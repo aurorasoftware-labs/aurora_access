@@ -41,3 +41,11 @@ This report supersedes the earlier foundation-only report.
 5. Complete the native companion/extension integrations required for deeper arbitrary-app access, scanned-PDF page rasterization OCR, full semantic DOCX/PDF navigation, expanded synthetic speech/video samples, broader public website audits and complete admin/feedback metrics.
 
 The six requested areas have been advanced; they are not all complete. The application must not be described as fully production-ready or competition-ready until the blockers and required acceptance checks are resolved.
+
+## Published review
+
+Draft PR: https://github.com/aurorasoftware-labs/aurora_access/pull/1
+Review preview: https://07431924.aurora-access.pages.dev/screen
+Cloudflare deployment 07431924-deb2-4cce-8aa9-dd81b5c893f0 reported success.
+
+The deployed Screen Assist page was inspected in the ChatGPT browser: sharing is initially off, the share-picker control is present, and processing/continuous controls remain disabled before permission and consent. No screen capture was activated. A real synthetic Simplify request reached the deployed Pages-to-Worker API and returned the expected missing-provider configuration error. This verifies routing and graceful degradation, not AI processing.

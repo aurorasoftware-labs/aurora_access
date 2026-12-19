@@ -14,6 +14,7 @@
 - [ ] Successful live AI/Auth/storage/OCR/media/caption/screen-sharing acceptance evidence.
 - [ ] Full admin/feedback metrics, semantic-document expansion, native companion and expanded media demos.
 - [ ] Comprehensive accessibility, security and measured performance review.
-- [ ] Publish review branch and draft PR; record frontend deployment status.
+- [x] Publish review branch and draft PR #1; verify successful Cloudflare preview and deployed API configuration error.
 
 See IMPLEMENTATION.md for authoritative scope and evidence. Do not mark all six areas or the master specification complete.
+
