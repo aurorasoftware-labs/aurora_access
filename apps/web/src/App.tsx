@@ -1,3 +1,4 @@
+import Login from "./Login";
 import {
   PersonalKeys,
   PersonalKeyHint,
@@ -32,6 +33,7 @@ import {
   useLocation,
   useNavigate,
   Link,
+  Navigate,
 } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -68,12 +70,7 @@ import {
 import { auth } from "./auth";
 import {
   onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
   sendEmailVerification,
-  signInWithPopup,
-  GoogleAuthProvider,
   signOut,
   deleteUser,
   type User,
@@ -188,6 +185,12 @@ export default function App() {
     if (auth)
       return onAuthStateChanged(auth, (next) => {
         setUser(next);
+        if (next) {
+          setGuest(false);
+          try {
+            sessionStorage.removeItem("aurora.guest");
+          } catch {}
+        }
         setAuthReady(true);
       });
   }, []);
@@ -202,17 +205,30 @@ export default function App() {
     };
   }, []);
   useEffect(() => {
-    document.title = `${tools.find((t) => location.pathname.includes(t.id))?.name ?? "Workspace"} · Aurora Access`;
+    document.title = `${["/login", "/auth/login"].includes(location.pathname) ? "Sign in" : (tools.find((t) => location.pathname.includes(t.id))?.name ?? "Workspace")} · Aurora Access`;
     setMenu(false);
     main.current?.focus();
   }, [location.pathname]);
-  useEffect(() => {
-    if (!authReady) return;
-    if (location.pathname === "/" && !user && !guest)
-      navigate("/login", { replace: true });
-    else if (location.pathname === "/login" && user)
-      navigate("/", { replace: true });
-  }, [authReady, user, guest, location.pathname, navigate]);
+  const publicEntry = [
+    "/login",
+    "/auth/login",
+    "/demo",
+    "/features",
+    "/how-it-works",
+    "/about",
+    "/privacy",
+    "/terms",
+    "/accessibility",
+    "/faq",
+    "/help",
+    "/status",
+  ].includes(location.pathname);
+  const returnTo =
+    typeof location.state?.returnTo === "string" &&
+    location.state.returnTo.startsWith("/") &&
+    !location.state.returnTo.startsWith("//")
+      ? location.state.returnTo
+      : "/";
   function transfer(value: string, to: string) {
     setText(value);
     setResult("");
@@ -230,6 +246,31 @@ export default function App() {
       } as Record<string, string>
     )[prefs.font],
   } as CSSProperties;
+  if (!authReady)
+    return (
+      <main className="auth-screen" aria-busy="true">
+        <p role="status">Opening Aurora Access…</p>
+      </main>
+    );
+  if (location.pathname === "/login" || location.pathname === "/auth/login") {
+    if (user) return <Navigate to={returnTo} replace />;
+    return (
+      <Login
+        onGuest={() => {
+          enterGuest();
+          navigate(returnTo, { replace: true });
+        }}
+      />
+    );
+  }
+  if (!user && !guest && !publicEntry)
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ returnTo: location.pathname + location.search }}
+      />
+    );
   return (
     <div
       className={`app ${prefs.motion ? "" : "reduced-motion"} ${prefs.large ? "large-targets" : ""}`}
@@ -392,12 +433,6 @@ export default function App() {
             </p>
           )}
           <Routes>
-            <Route
-              path="/login"
-              element={
-                <Account user={user} status={setStatus} onGuest={enterGuest} />
-              }
-            />
             {[
               "features",
               "how-it-works",
@@ -804,9 +839,7 @@ export default function App() {
             />
             <Route
               path="/account"
-              element={
-                <Account user={user} status={setStatus} onGuest={enterGuest} />
-              }
+              element={<Account user={user} status={setStatus} />}
             />
             <Route
               path="/help"
@@ -1714,14 +1747,10 @@ function Transform({
 function Account({
   user,
   status,
-  onGuest,
 }: {
   user: User | null;
   status: (s: string) => void;
-  onGuest: () => void;
 }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   async function action(fn: () => Promise<unknown>) {
     setBusy(true);
@@ -1732,147 +1761,56 @@ function Account({
       );
     } catch {
       status(
-        "Account action failed. Check your details, provider configuration, or sign in again for sensitive actions.",
+        "Account action failed. Please try again or sign in again for sensitive actions.",
       );
     } finally {
       setBusy(false);
     }
   }
+  if (!user) return <Navigate to="/login" replace />;
   return (
     <>
       <PageTitle
-        title={user ? "Your account, your choice." : "Sign in to Aurora Access"}
-        description="Save your preferences and accessible content, or explore without an account."
+        title="Your account"
+        description="Manage your profile and personal API connections."
       />
       <section className="panel">
-        <h2>Explore before signing in</h2>
         <p>
-          Try fixed synthetic examples using Aurora’s server-held demo
-          connection. No account or personal API key is needed for the demo.
-          Real AI output depends on configured demo providers.
+          Signed in as {user.email}. Email{" "}
+          {user.emailVerified ? "verified" : "not verified"}.
         </p>
         <div className="actions">
-          <Link className="button primary" to="/demo">
-            Try demo
-          </Link>
-          <Link className="button" to="/" onClick={onGuest}>
-            Continue as guest
-          </Link>
+          <button
+            disabled={busy}
+            onClick={() => action(() => sendEmailVerification(user))}
+          >
+            Send verification email
+          </button>
+          <button disabled={busy} onClick={() => action(() => signOut(auth!))}>
+            Sign out
+          </button>
+          <button
+            disabled={busy}
+            onClick={() => {
+              if (
+                window.confirm(
+                  "Permanently delete your account? This cannot be undone.",
+                )
+              )
+                action(async () => {
+                  await clearAccountData();
+                  await deleteUser(user);
+                });
+            }}
+          >
+            Delete account
+          </button>
         </div>
       </section>
       <details className="panel">
         <summary>Use my own API connections</summary>
         <PersonalKeys />
       </details>
-      <section className="panel">
-        {!auth ? (
-          <p>
-            Account sign-in is not configured. Continue using all available
-            tools as a guest.
-          </p>
-        ) : user ? (
-          <>
-            <p>
-              Signed in as {user.email}. Email{" "}
-              {user.emailVerified ? "verified" : "not verified"}.
-            </p>
-            <div className="actions">
-              <button
-                disabled={busy}
-                onClick={() => action(() => sendEmailVerification(user))}
-              >
-                Send verification email
-              </button>
-              <button
-                disabled={busy}
-                onClick={() => action(() => signOut(auth!))}
-              >
-                Sign out
-              </button>
-              <button
-                disabled={busy}
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      "Permanently delete your account? This cannot be undone.",
-                    )
-                  )
-                    action(async () => {
-                      await clearAccountData();
-                      await deleteUser(user);
-                    });
-                }}
-              >
-                Delete account
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <label>
-              Email
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-              />
-            </label>
-            <label>
-              Password
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-              />
-            </label>
-            <div className="actions">
-              <button
-                disabled={busy || !email || !password}
-                onClick={() =>
-                  action(() =>
-                    signInWithEmailAndPassword(auth!, email, password),
-                  )
-                }
-              >
-                Sign in
-              </button>
-              <button
-                disabled={busy || !email || password.length < 8}
-                onClick={() =>
-                  action(async () => {
-                    const { user } = await createUserWithEmailAndPassword(
-                      auth!,
-                      email,
-                      password,
-                    );
-                    await sendEmailVerification(user);
-                  })
-                }
-              >
-                Create account
-              </button>
-              <button
-                disabled={busy}
-                onClick={() =>
-                  action(() => signInWithPopup(auth!, new GoogleAuthProvider()))
-                }
-              >
-                Continue with Google
-              </button>
-              <button
-                disabled={busy || !email}
-                onClick={() =>
-                  action(() => sendPasswordResetEmail(auth!, email))
-                }
-              >
-                Reset password
-              </button>
-            </div>
-          </>
-        )}
-      </section>
     </>
   );
 }
