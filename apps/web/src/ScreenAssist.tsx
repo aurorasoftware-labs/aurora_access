@@ -1,9 +1,11 @@
+import { PersonalKeyHint, usePersonalProviders } from "./PersonalProviders";
 import { useEffect, useRef, useState } from "react";
 export default function ScreenAssist({
   transfer,
 }: {
   transfer: (text: string, to: string) => void;
 }) {
+  const { providers } = usePersonalProviders();
   const video = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const controller = useRef<AbortController | null>(null);
@@ -81,6 +83,7 @@ export default function ScreenAssist({
         signal: controller.current.signal,
         body: JSON.stringify({
           operation: "vision",
+          providers: providers.filter((p) => p.key),
           image: canvas.toDataURL("image/jpeg", 0.8),
           text:
             question ||
@@ -154,6 +157,7 @@ export default function ScreenAssist({
             marginTop: 20,
           }}
         />
+        <PersonalKeyHint />
         <label>
           What should Aurora focus on?
           <input

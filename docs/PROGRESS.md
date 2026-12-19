@@ -19,3 +19,4 @@
 
 Use IMPLEMENTATION.md and API-KEYS.md for exact evidence and blockers. No blanket completion or production-readiness claim is made.
 
+Personal-key / owner-demo changes: normal content requires session-provided keys; Account now links to a fixed-sample live demo using owner Cloudflare secrets. Background personal credentials require explicit temporary encrypted-storage consent. Build passed and deployed endpoint separation checks passed. Owner provider secrets remain required for genuine demo success.

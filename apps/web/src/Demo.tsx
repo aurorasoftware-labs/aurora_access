@@ -1,3 +1,4 @@
+import LiveDemo from "./LiveDemo";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 export default function Demo({
@@ -9,6 +10,7 @@ export default function Demo({
   return (
     <>
       <h1>A guided accessibility demonstration</h1>
+      <LiveDemo />
       <section className="panel">
         <h2>Synthetic audio and video inputs</h2>
         <audio

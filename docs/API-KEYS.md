@@ -1,16 +1,18 @@
-# Installing AI keys — do this now
+# API key setup: owner demo versus personal use
 
-The deployed Worker currently has no provider secrets. Local/native reading and OCR can work independently, but genuine AI descriptions, transformations and uploaded-media transcription cannot be verified until credentials are installed.
+## Your owner-funded demo keys — Cloudflare
 
-## Dashboard option
+1. Open https://dash.cloudflare.com and select the correct account.
+2. Go to **Workers & Pages → aurora-access-api → Settings → Variables and Secrets → Add**.
+3. Select **Secret**, enter the name and value below, and select **Deploy** to apply it.
 
-Open Cloudflare → Workers & Pages → aurora-access-api → Settings → Variables and Secrets. Add these as **secrets**, then save/deploy the configuration:
+Add:
 
-- PROVIDERS: a JSON array in your desired fallback order. Each entry has name (groq/openrouter/gemini), key, textModel and optional visionModel. Use verified model IDs from that provider's current catalogue. Set visionModel only for a model that accepts images.
-- GROQ_API_KEY: your Groq key, for audio transcription.
-- GROQ_AUDIO_MODEL: a verified current Groq speech-to-text model supporting verbose_json segment output.
+- **PROVIDERS** — JSON array for the fixed-sample demo, in fallback order. Each entry contains name (groq/openrouter/gemini), key, textModel and optional visionModel. Use verified current model IDs.
+- **GROQ_API_KEY** — your Groq key for the synthetic speech demo.
+- **GROQ_AUDIO_MODEL** — your verified current transcription model supporting verbose_json segments.
 
-PROVIDERS example structure (replace every placeholder):
+Example structure — replace placeholders, and omit providers/capabilities you have not configured:
 
 ```json
 [
@@ -35,10 +37,28 @@ PROVIDERS example structure (replace every placeholder):
 ]
 ```
 
-Omit an unconfigured provider or unsupported visionModel field. Do not place these values in VITE variables, GitHub files, issues, PR comments or chat. Firebase's public web configuration is separate from these private provider keys.
+Set these on the **API Worker**, not Cloudflare Pages VITE build variables. Do not paste real keys into GitHub, source files, issues, PR comments or chat. Firebase's public web configuration is separate.
 
-## CLI helper option
+The Worker also has an automatically generated **JOB_CREDENTIAL_KEY** secret for temporary encryption of opted-in personal background-job credentials. This is not an AI provider key. Preserve it when deploying; do not rotate it while jobs are pending.
 
-Authenticate Wrangler to the intended Cloudflare account. Set process environment variables for provider API keys and your chosen TEXT_MODEL/VISION_MODEL IDs, plus GROQ_AUDIO_MODEL. Run `node scripts/configure-providers.mjs` from the workspace. The helper checks configured model IDs against current provider catalogues and installs secrets without printing their values. For Groq/Gemini image capability, also verify current provider documentation; their compatibility catalogues do not provide a uniform modality schema.
+Official dashboard instructions: https://developers.cloudflare.com/workers/configuration/secrets/
 
-After installation, open Service status, then test Vision, Simplify, Translate and Media on the supplied synthetic samples. A configured flag alone is not proof that a provider call succeeds.
+## Personal users — in the application
+
+Open **Guest workspace / Account → Use my own API connections**. Expand the relevant provider, enter its key and current text/image model IDs, and enter the Groq transcription model if using uploaded audio.
+
+- No account is required for session key entry.
+- Personal keys are kept only in React memory and clear on reload or Clear my keys.
+- Explicitly requested processing sends them over HTTPS through Aurora's API to that provider. They are not saved in Firestore or browser storage.
+- Background media separately requires consent to temporary encrypted credential storage. The job record removes the credential on completion/cancellation; queued credentials expire after 30 minutes. Provider requests already started may continue after cancellation. Direct processing does not store keys.
+- Users' normal image/text/screen/media requests never fall back to your owner-funded keys.
+
+## Login-screen demo
+
+The Account screen has **Try demo** and **Continue as guest** controls. Try demo opens fixed synthetic examples for image description, simplification, summary, Hindi translation and speech transcription using your server-held demo keys. It does not use a visitor's personal key.
+
+The demo endpoint rejects arbitrary user content and has a separate three-request-per-minute per-IP/location limit. Results are generated live; no AI success is simulated. If your secrets are missing or fail, the actual accessible error is shown and local Reader/OCR/audit demos remain available.
+
+## CLI alternative for owner secrets
+
+Authenticate Wrangler, set the relevant provider API_KEY and TEXT_MODEL/VISION_MODEL process environment variables plus GROQ_AUDIO_MODEL, then run `node scripts/configure-providers.mjs`. The helper validates catalogue IDs and installs secrets without printing values. Verify Groq/Gemini image modality against current provider documentation as well.

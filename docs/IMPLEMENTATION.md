@@ -56,7 +56,14 @@ The original PR #1 was merged externally at b1c0b71. New work is reviewed in dra
 
 Cloudflare reported successful deployment of https://0c7a73e7.aurora-access.pages.dev with stable branch alias https://codex-aurora-access.aurora-access.pages.dev. GitHub Actions Build run 50451235780 reported success for that commit. The deployed Worker secret-name list remained empty after the API update. No AI result is claimed.
 
-
 ## Deployed review observation
 
 On https://0c7a73e7.aurora-access.pages.dev/ the production build rendered successfully. Its optional live axe self-review reported zero automated rule violations and one manual-review check in the observed Overview state. At viewport width 1280, document width was 1265 (no horizontal overflow). Browser Navigation Timing measured DOMContentLoaded 2630 ms and load 3075 ms for this one navigation. These are production-build browser observations, not Lighthouse scores or field data. The Windows CI artifact AuroraAccess-Windows-Companion was confirmed present, unexpired, in successful run 50451235780.
+
+## Personal keys and login demo update
+
+The key-ownership model has changed as requested: personal AI requests now require visitor-provided provider credentials in tab memory; owner PROV IDERS/Groq secrets are restricted to a separate fixed-synthetic-sample demo. The login screen has Try demo and Continue as guest. Personal API key controls are separate from Firebase account credentials, remain in React memory, and clear on reload. No personal credentials are written to Firestore or browser storage.
+
+Direct requests use ephemeral credentials. Personal queued audio requires separate explicit consent and stores only an authenticated encrypted credential envelope in the expiring job record. The Worker holds a dedicated JOB_CREDENTIAL_KEY secret; envelopes are removed with media input on completion/cancellation and expire for queued jobs. No plaintext key is exposed by status or job responses.
+
+A dedicated demo rate limiter is deployed. Live synthetic API checks confirmed: custom content on /api/demo rejected with 400, normal requests without personal keys returned the personal-connection setup error, and fixed demo requests returned the honest missing-owner-configuration error. No successful live AI generation is claimed. See API-KEYS.md for precise Cloudflare steps.

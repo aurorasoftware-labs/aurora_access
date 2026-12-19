@@ -1,3 +1,4 @@
+import { protect, unprotect } from "./job-credentials";
 import { boundedBody } from "./body";
 import { transcribe } from "./media";
 import type { KV } from "./admin";
@@ -5,6 +6,7 @@ export interface JobEnv {
   STATE?: KV;
   MEDIA_QUEUE?: { send(value: unknown): Promise<void> };
   GROQ_API_KEY?: string;
+  JOB_CREDENTIAL_KEY?: string;
   GROQ_AUDIO_MODEL?: string;
 }
 type Job = {
@@ -14,6 +16,7 @@ type Job = {
   filename?: string;
   type?: string;
   bytes?: string;
+  credentials?: { iv: string; data: string };
   result?: unknown;
   error?: string;
 };
@@ -23,17 +26,42 @@ export async function jobs(req: Request, env: JobEnv) {
       { error: "Background media processing is not configured." },
       { status: 503 },
     );
-  if (!env.GROQ_API_KEY || !env.GROQ_AUDIO_MODEL)
-    return Response.json(
-      { error: "Media provider is not configured." },
-      { status: 503 },
-    );
   const url = new URL(req.url);
   if (req.method === "POST") {
     const body = await boundedBody(req, 11 * 1024 * 1024);
     const data = await new Response(body as BodyInit, {
       headers: { "Content-Type": req.headers.get("Content-Type") || "" },
     }).formData();
+    if (!env.JOB_CREDENTIAL_KEY)
+      return Response.json(
+        {
+          error:
+            "Encrypted background-job credentials are not configured. Use direct processing.",
+        },
+        { status: 503 },
+      );
+    const key = data.get("providerKey"),
+      model = data.get("audioModel");
+    if (
+      data.get("credentialConsent") !== "true" ||
+      typeof key !== "string" ||
+      !key ||
+      key.length > 512 ||
+      typeof model !== "string" ||
+      !model ||
+      model.length > 150
+    )
+      return Response.json(
+        {
+          error:
+            "Your Groq key, model and explicit temporary-credential consent are required.",
+        },
+        { status: 400 },
+      );
+    const credentials = await protect(
+      JSON.stringify({ key, model }),
+      env.JOB_CREDENTIAL_KEY,
+    );
     const file = data.get("file");
     if (
       data.get("consent") !== "true" ||
@@ -62,6 +90,7 @@ export async function jobs(req: Request, env: JobEnv) {
     for (let i = 0; i < bytes.length; i += 8192)
       binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
     const job: Job = {
+      credentials,
       status: "queued",
       token,
       createdAt: Date.now(),
@@ -137,9 +166,18 @@ export async function consume(
       const bytes = Uint8Array.from(atob(job.bytes), (c) => c.charCodeAt(0));
       data.append("file", new File([bytes], job.filename!, { type: job.type }));
       data.append("consent", "true");
+      if (!job.credentials || !env.JOB_CREDENTIAL_KEY)
+        throw Error("Job credentials unavailable.");
+      const personal = JSON.parse(
+        await unprotect(job.credentials, env.JOB_CREDENTIAL_KEY),
+      );
       const result = await transcribe(
         new Request("https://local/transcribe", { method: "POST", body: data }),
-        env,
+        {
+          ...env,
+          GROQ_API_KEY: personal.key,
+          GROQ_AUDIO_MODEL: personal.model,
+        },
       );
       const latest = JSON.parse((await env.STATE.get(key)) || "{}");
       if (latest.status !== "cancelled")
