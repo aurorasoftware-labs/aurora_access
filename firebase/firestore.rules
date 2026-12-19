@@ -1,0 +1,22 @@
+// users/{uid}: preferences JSON string <= 10 KB, updatedAt integer.
+// users/{uid}/saved/{id}: title <=120 chars, text <=100000 chars, createdAt integer.
+// users/{uid}/history/{id}: tool <=30 chars, createdAt integer. No content.
+// users/{uid}/feedback/{id}: message <=4000 chars, createdAt integer.
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function owner(uid){return request.auth != null && request.auth.uid == uid;}
+  function validProfile(){let d=request.resource.data;return d.keys().hasAll(['preferences','updatedAt']) && d.keys().hasOnly(['preferences','updatedAt']) && d.preferences is string && d.preferences.size()<=10000 && d.updatedAt is int;}
+  function validSaved(){let d=request.resource.data;return d.keys().hasAll(['title','text','createdAt']) && d.keys().hasOnly(['title','text','createdAt']) && d.title is string && d.title.size()<=120 && d.text is string && d.text.size()>0 && d.text.size()<=100000 && d.createdAt is int;}
+  function validHistory(){let d=request.resource.data;return d.keys().hasAll(['tool','createdAt']) && d.keys().hasOnly(['tool','createdAt']) && d.tool is string && d.tool.size()<=30 && d.createdAt is int;}
+  function validFeedback(){let d=request.resource.data;return d.keys().hasAll(['message','createdAt']) && d.keys().hasOnly(['message','createdAt']) && d.message is string && d.message.size()>0 && d.message.size()<=4000 && d.createdAt is int;}
+  match /users/{uid}{
+   allow read,delete: if owner(uid);
+   allow create,update: if owner(uid) && validProfile();
+   match /saved/{id}{allow read,delete: if owner(uid);allow create,update: if owner(uid)&&validSaved();}
+   match /history/{id}{allow read,delete: if owner(uid);allow create,update: if owner(uid)&&validHistory();}
+   match /feedback/{id}{allow read,delete: if owner(uid);allow create,update: if owner(uid)&&validFeedback();}
+  }
+  match /{document=**}{allow read,write:if false;}
+ }
+}
