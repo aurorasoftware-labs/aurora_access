@@ -159,6 +159,20 @@ export default function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [menu, setMenu] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(!auth);
+  const [guest, setGuest] = useState(() => {
+    try {
+      return sessionStorage.getItem("aurora.guest") === "true";
+    } catch {
+      return false;
+    }
+  });
+  function enterGuest() {
+    setGuest(true);
+    try {
+      sessionStorage.setItem("aurora.guest", "true");
+    } catch {}
+  }
   const location = useLocation();
   const navigate = useNavigate();
   const main = useRef<HTMLElement>(null);
@@ -171,7 +185,11 @@ export default function App() {
     document.documentElement.dataset.theme = prefs.theme;
   }, [prefs]);
   useEffect(() => {
-    if (auth) return onAuthStateChanged(auth, setUser);
+    if (auth)
+      return onAuthStateChanged(auth, (next) => {
+        setUser(next);
+        setAuthReady(true);
+      });
   }, []);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -188,6 +206,13 @@ export default function App() {
     setMenu(false);
     main.current?.focus();
   }, [location.pathname]);
+  useEffect(() => {
+    if (!authReady) return;
+    if (location.pathname === "/" && !user && !guest)
+      navigate("/login", { replace: true });
+    else if (location.pathname === "/login" && user)
+      navigate("/", { replace: true });
+  }, [authReady, user, guest, location.pathname, navigate]);
   function transfer(value: string, to: string) {
     setText(value);
     setResult("");
@@ -347,9 +372,12 @@ export default function App() {
             >
               <Sun size={19} />
             </button>
-            <Link className="profile" to="/account">
-              <span>{user ? "A" : "G"}</span>
-              {user ? "My account" : "Guest workspace"}
+            <Link
+              className={user ? "profile" : "button primary"}
+              to={user ? "/account" : "/login"}
+            >
+              {user && <span>A</span>}
+              {user ? "My account" : "Sign in"}
             </Link>
           </div>
         </header>
@@ -364,6 +392,12 @@ export default function App() {
             </p>
           )}
           <Routes>
+            <Route
+              path="/login"
+              element={
+                <Account user={user} status={setStatus} onGuest={enterGuest} />
+              }
+            />
             {[
               "features",
               "how-it-works",
@@ -770,7 +804,9 @@ export default function App() {
             />
             <Route
               path="/account"
-              element={<Account user={user} status={setStatus} />}
+              element={
+                <Account user={user} status={setStatus} onGuest={enterGuest} />
+              }
             />
             <Route
               path="/help"
@@ -1678,9 +1714,11 @@ function Transform({
 function Account({
   user,
   status,
+  onGuest,
 }: {
   user: User | null;
   status: (s: string) => void;
+  onGuest: () => void;
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -1703,8 +1741,8 @@ function Account({
   return (
     <>
       <PageTitle
-        title="Your account, your choice."
-        description="All essential tools are available as a guest. An account requires Firebase configuration."
+        title={user ? "Your account, your choice." : "Sign in to Aurora Access"}
+        description="Save your preferences and accessible content, or explore without an account."
       />
       <section className="panel">
         <h2>Explore before signing in</h2>
@@ -1717,7 +1755,7 @@ function Account({
           <Link className="button primary" to="/demo">
             Try demo
           </Link>
-          <Link className="button" to="/">
+          <Link className="button" to="/" onClick={onGuest}>
             Continue as guest
           </Link>
         </div>
