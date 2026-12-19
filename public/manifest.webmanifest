@@ -1,1 +1,29 @@
-{"id":"/","name":"Aurora Access","short_name":"Aurora","start_url":"/","display":"standalone","background_color":"#eef3f8","theme_color":"#10213f","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "id": "/",
+  "name": "Aurora Access",
+  "short_name": "Aurora",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eef3f8",
+  "theme_color": "#10213f",
+  "icons": [
+    {
+      "purpose": "any",
+      "type": "image/png",
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192"
+    },
+    {
+      "purpose": "any",
+      "type": "image/png",
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512"
+    },
+    {
+      "purpose": "any",
+      "type": "image/svg+xml",
+      "src": "/icon.svg",
+      "sizes": "any"
+    }
+  ]
+}

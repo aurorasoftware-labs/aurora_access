@@ -4,6 +4,7 @@ declare const HTMLRewriter: new () => {
     handler: {
       element: (e: {
         tagName: string;
+        getAttribute: (name: string) => string | null;
         onEndTag: (fn: () => void) => void;
       }) => void;
       text: (t: { text: string }) => void;
@@ -19,8 +20,18 @@ const hosts = new Set([
   "en.wikipedia.org",
   "developer.mozilla.org",
   "www.w3.org",
+  "hi.wikipedia.org",
+  "mr.wikipedia.org",
+  "gu.wikipedia.org",
+  "ta.wikipedia.org",
+  "te.wikipedia.org",
+  "bn.wikipedia.org",
+  "learn.microsoft.com",
+  "firebase.google.com",
+  "developers.cloudflare.com",
+  "ai.google.dev",
 ]);
-export async function extractWeb(raw: string) {
+export async function publicHTML(raw: string) {
   const url = new URL(raw);
   if (
     url.protocol !== "https:" ||
@@ -62,14 +73,21 @@ export async function extractWeb(raw: string) {
     }
     chunks.push(value);
   }
+  return {
+    html: await new Blob(chunks as BlobPart[]).text(),
+    source: url.href,
+  };
+}
+export async function extractWeb(raw: string) {
+  const { html, source } = await publicHTML(raw);
   const output: string[] = [];
   const rewrite = new HTMLRewriter().on(
-    "article h1, article h2, article h3, article p, article li, main h1, main h2, main h3, main p, main li",
+    "article h1, article h2, article h3,article h4,article h5,article h6, article p, article li, main h1, main h2, main h3,main h4,main h5,main h6, main p, main li",
     {
       element(e) {
         output.push(
           "\n\n" +
-            (/^h[1-3]$/.test(e.tagName) ? "#".repeat(+e.tagName[1]) + " " : ""),
+            (/^h[1-6]$/.test(e.tagName) ? "#".repeat(+e.tagName[1]) + " " : ""),
         );
         e.onEndTag(() => output.push("\n"));
       },
@@ -78,7 +96,38 @@ export async function extractWeb(raw: string) {
       },
     },
   );
-  await rewrite.transform(new Response(new Blob(chunks as BlobPart[]))).text();
+  const links = new Map<string, string>();
+  let activeLink = "";
+  rewrite.on("article a[href], main a[href]", {
+    element(e) {
+      try {
+        const href = new URL(e.getAttribute("href") || "", source);
+        activeLink = ["http:", "https:"].includes(href.protocol)
+          ? href.href
+          : "";
+        if (activeLink && !links.has(activeLink)) links.set(activeLink, "");
+        e.onEndTag(() => {
+          activeLink = "";
+        });
+      } catch {
+        activeLink = "";
+      }
+    },
+    text(t) {
+      if (activeLink)
+        links.set(activeLink, (links.get(activeLink) || "") + t.text);
+    },
+  });
+  await rewrite.transform(new Response(html)).text();
+  if (links.size)
+    output.push(
+      "\n\nReferenced links:\n" +
+        Array.from(links)
+          .slice(0, 100)
+          .map(([href, label]) => "- " + (label.trim() || href) + ": " + href)
+          .join("\n"),
+    );
+
   const text = output
     .join("")
     .replace(/[ \t]+/g, " ")
@@ -87,5 +136,5 @@ export async function extractWeb(raw: string) {
     .slice(0, 100000);
   if (!text)
     throw Error("No article text found. Paste readable content into Reader.");
-  return { text, source: url.href };
+  return { text, source };
 }

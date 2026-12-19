@@ -38,3 +38,7 @@ Automated and live tests are deferred at the user's request until implementation
 Firestore STANDARD database now exists in asia-south1 and prototype owner-scoped rules are deployed. The API Worker and its Pages API service binding and media queue are deployed. Install provider secrets next; their deployed list is empty. For native cross-app control, a companion application remains needed; the current Screen Assist uses explicitly selected browser window/screen sharing.
 
 The latest scope, verification and remaining work are recorded in docs/IMPLEMENTATION.md. Older baseline statements above must be read with that report.
+
+## Recent completion batch
+
+Added scanned-PDF OCR, heading navigation, timed caption editing, feedback management, server feature flags/text limits and provider metrics, optional onboarding, readable fonts/language preference, public information pages, proper PWA PNG icons, synthetic speech/video inputs and a compiled Windows companion. Real checks passed for scanned-PDF OCR, native Notepad text extraction, generated-video transfer and Firebase account/data isolation and deletion. Provider credentials are still required for genuine AI verification; installation steps are in docs/API-KEYS.md.

@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-19T05:38:19.707Z",
+  "project": "asl-aurora-access",
+  "results": [
+    {
+      "check": "two synthetic account registrations",
+      "pass": true
+    },
+    {
+      "check": "email/password sign-in",
+      "pass": true
+    },
+    {
+      "check": "save own cloud preferences",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "check": "save private synthetic content",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "check": "read own saved content",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "check": "other account cannot read saved content",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "invalid document rejected",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "delete disposable synthetic account",
+      "pass": true
+    },
+    {
+      "check": "delete disposable synthetic account",
+      "pass": true
+    }
+  ]
+}

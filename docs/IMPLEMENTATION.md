@@ -1,51 +1,51 @@
-# Current implementation and release status
+# Current implementation report
 
-This report supersedes the earlier foundation-only report.
+This is the authoritative status of Aurora Access; it supersedes earlier foundation reports.
 
-## Implemented
+## Repository and deployment
 
-- Guest dashboard, TC3 Vision/Reader/Captions request and browser workflows, Simplify, Translate, summaries, shared text transfer and synthetic classroom notes.
-- Screen Assist: explicit browser window/tab/display selection, visible sharing state, stop control, on-demand AI description, optional 10-second continuous descriptions, optional device speech and result transfer. No manual screenshot upload is required. It reads shared visible content; it does not navigate or inspect controls in arbitrary native apps. Native OS/mobile integration is a separate outstanding deliverable.
-- Local English scanned-image OCR with bundled Tesseract engine/language data; PDF/DOCX/text extraction; reading section selection and optional local reading resume; voice/rate/pitch/volume controls.
-- Signed-in private saved text, opt-in metadata-only history, explicit cloud preference save/load and cloud-data cleanup before account deletion. Guest content is not automatically persisted.
-- Admin UI and server-side Firebase JWT validation requiring a verified admin custom claim. Operational maintenance/announcement configuration, approximate aggregate request counters and administrative configuration audit records. No private user documents are exposed to admins. Full user-count, billing and queue dashboards and feedback management remain incomplete.
-- Audio/video preview, browser decoding to mono WAV for supported video codecs, direct transcription adapter and background queue with bounded retries, polling, cancellation and temporary 30-minute storage. Unsupported codecs fail visibly. Background max 10 MB; direct max 20 MB; duration max 10 minutes. Cancellation is best effort after processing begins; KV consistency can delay updates.
-- Restricted public-page extraction, static HTML checks and genuine axe-core review of sanitized HTML. Sanitization removes scripts, original styles, URLs and unsafe content, so rendered results do not represent full live-site WCAG compliance or original computed contrast.
-- Accessibility presets, adjustable themes/spacing/targets/captions, optional voice commands, PWA shell, guided demonstration, deployment configuration and competition dossier.
+Repository: aurorasoftware-labs/aurora_access. Branch: codex/aurora-access. Draft PR: https://github.com/aurorasoftware-labs/aurora_access/pull/1. Existing Cloudflare Pages project aurora-access is linked to this repository. The aurora-access-api Worker, API service bindings, state namespace and media queue/consumer are deployed. Firebase project asl-aurora-access has a STANDARD Firestore database in asia-south1 and deployed prototype ownership/validation rules. Auth provider configuration deployment reported success.
 
-## External resources configured
+No production merge has been performed. Branch previews are public. API credentials are not present in source or the deployed Worker's secret list as last inspected.
 
-- GitHub: aurorasoftware-labs/aurora_access, codex/aurora-access branch.
-- Firebase: asl-aurora-access; web app 1:804147427658:web:7e0c6b57e73294aa3de9b3. Auth configuration deployment reported success.
-- Firestore: (default), STANDARD edition, asia-south1. Database readiness confirmed in the ChatGPT browser and CLI. Prototype ownership/field-validation rules deployment job 1797657467418 reported success.
-- Cloudflare: existing aurora-access Pages build configured; API service binding installed for production/preview. aurora-access-api Worker deployed through integration; state namespace and aurora-access-media queue created and consumer connected.
-- No provider secrets are configured: the deployed Worker's secret-name list is empty. Provider processing is therefore unavailable, with explicit errors. No billing upgrade or provider subscription was introduced.
+## Implemented functionality
 
-## Verification evidence
+- Guest dashboard, public feature/about/help/privacy/terms/accessibility/FAQ/how-it-works pages, service status, optional onboarding, classroom and guided demonstration.
+- Vision: file/drop/paste/mobile camera inputs, description modes and questions, capability-selected provider request path, shared text output controls. Live AI success is blocked by missing secrets.
+- Reader: local PDF/DOCX/TXT/Markdown extraction; DOCX heading markers; English OCR for scanned PDF pages and image files; section selection; voice/speed/pitch/volume; pause/resume/stop; current-sentence feedback; opt-in local document/position resume; exports and transformation transfer. PDF max 100 pages, scanned-page OCR max 20 per document, input max 5 MB. Reading order remains dependent on document structure and OCR quality.
+- Captions: explicit-start browser speech recognition, visible microphone state, language/size controls, full-screen display, editable transcript and approximate timed exports. Browser support and vendor processing vary; no speaker identification claim.
+- Media: audio/video preview, supported browser codec decoding to WAV, direct Groq transcription adapter and queued processing, temporary retention, cancellation and bounded retries, timed segment editing and validation, TXT/SRT/VTT export, Reader/Simplify/Translate transfer. Direct input max 20 MB; background audio max 10 MB; duration max 10 minutes. Cancellation is best effort after provider processing starts; queue state uses eventually consistent KV.
+- Simplify, summary and translation adapters, separate original/generated text and shared exports. Provider-dependent results await secrets and live verification.
+- Screen Assist: explicit window/tab/display selection, preview and stop, on-demand descriptions and optional 10-second continuous assistance and speech. This uses selected visible content, not hidden OS controls. Sharing was not silently activated in verification.
+- Windows native companion: local accessibility-text extraction from a selected application using UI Automation, installed speech voices, playback/rate controls, export and optional foreground-app hotkey. No screenshots, microphone recording or provider upload. Compilation and real Notepad text extraction were verified. Other app compatibility, hotkeys, full playback/export behaviour and installer distribution still need verification. The executable is unsigned; no security-warning bypass is recommended.
+- Web Reader: explicit trusted public host allowlist, HTTPS-only fetching, no redirects/credentials/custom ports, bounded responses, headings and referenced link preservation, paste fallback. Arbitrary sites are intentionally unsupported to keep backend fetching restricted.
+- Audit: static HTML heuristics and real axe-core evaluation of sanitized rendered markup, supported public-URL loading and report export. Sanitization changes original styling/behaviour; this cannot certify live-site contrast or complete WCAG conformance.
+- Signed-in private saved text, explicit cloud preference save/load, opt-in metadata-only history, feedback submission/owner deletion, admin feedback review and cloud-data cleanup before account deletion.
+- Admin foundation: server-verified Firebase JWT and admin claim, maintenance/announcements, server feature flags/text limits, privacy-preserving approximate request/error/rate-limit/token statistics and configuration audit records. No private saved documents are exposed to admins. Full Firebase user-count, billing telemetry and comprehensive queue statistics need additional administrative service integration.
+- Accessibility themes, presets, readable fonts, preferred spoken language, text/spacing/target controls, keyboard skip/focus handling, announcements and reduced motion. PWA manifest/PNG icons and offline app shell; no sensitive uploads are intentionally cached by the service worker.
+- Configurable Groq/OpenRouter/Gemini orchestration with fixed endpoints, capability-specific model configuration, live catalogue availability checks, bounded retries/backoff, timeouts, circuit breakers, fallback and structured output checks. Groq/Gemini image capability must also be verified against current model documentation.
 
-- Production React build and API/Pages Function type checks passed after feature integration.
-- npm installation reports zero known dependency advisories after updates; this is not a complete security assessment.
-- Live ChatGPT-browser checks: guest dashboard renders; Reader sample populates and creates section navigation; device voices enumerate; read action enters reading state; stop handling was corrected to avoid treating cancellation as playback failure.
-- Live low-vision preset changes appearance to High contrast, font size to 22 and larger targets on; reset control restored defaults.
-- Real axe-core run on synthetic markup found two critical violations: unnamed button and missing image alt. The previous iframe invocation failure was reproduced and fixed with sanitized shadow-DOM preview.
-- No claim of live AI transcription/description/translation success. No successful authenticated persistence/deletion flow, OCR recognition, audio decoding, browser captioning, screen capture or native cross-app integration has been established.
-- Screen sharing/microphone capture require explicit user selection/permission. These were not silently activated during verification.
-- Bundles are code-split for document parsing, auditing, OCR and Firestore. Build output reports gzip sizes; no Lighthouse score, screen-reader certification or broad device compatibility claim exists.
+## Verified evidence
 
-## Release blockers and remaining scope
+Production frontend builds and API/Pages Function type checks passed during implementation. The Windows companion compiled locally. Dependency installation reported zero known npm advisories after updates; this is not a complete security audit.
 
-1. Install Groq/OpenRouter/Gemini keys and verified capability-specific model IDs; use scripts/configure-providers.mjs with process environment variables and authenticated Wrangler. Never commit or paste secrets into source.
-2. Assign the admin custom claim to the intended existing Firebase UID using a trusted Admin SDK environment. No email-based bypass or default admin exists.
-3. Complete live Auth, private storage isolation, account deletion, OCR, caption microphone, media/queue, screen sharing, provider fallback and offline verification with consenting users and permissioned data.
-4. Perform thorough keyboard/screen-reader/mobile/zoom/contrast/security/performance review and resolve findings. Current checks are limited and do not prove WCAG compliance or production readiness.
-5. Complete the native companion/extension integrations required for deeper arbitrary-app access, scanned-PDF page rasterization OCR, full semantic DOCX/PDF navigation, expanded synthetic speech/video samples, broader public website audits and complete admin/feedback metrics.
+Live checks using actual services/Computer Use (not mocked AI results):
 
-The six requested areas have been advanced; they are not all complete. The application must not be described as fully production-ready or competition-ready until the blockers and required acceptance checks are resolved.
+- Firebase: two synthetic account registrations, password sign-in, own cloud preferences/content write/read, cross-user read denial (403), malformed-record denial (403), cleanup and deletion of both disposable accounts. Evidence: LIVE-ACCOUNT-EVIDENCE.json. Google sign-in and email delivery remain unverified.
+- Deployed API: status 200, unauthenticated admin denial 401 and disallowed origin denial 403; genuine synthetic processing request returned the expected missing-provider configuration error.
+- Native: selected a synthetic Notepad window; its actual text appeared in the companion's extracted-text field.
+- Reader: an image-only sample PDF produced the expected heading and two lesson sentences through local OCR, with a page section entry.
+- Demo: generated a real video containing synthetic device speech and transferred the resulting file directly into Media.
+- Axe: found the deliberately unnamed button and missing image alt in synthetic markup. Fixed an iframe-context defect and reran successfully.
+- App self-review: Overview, Reader, Captions and Settings each reported zero automated WCAG-tagged axe violations for the checked states. Overview had one incomplete/manual-review check. Settings at a 360-pixel viewport had no horizontal overflow. Keyboard activation of Skip to content moved focus to main. These limited checks are not a WCAG certification or comprehensive screen-reader audit.
+- Development navigation timings observed in this browser: Overview DOMContentLoaded 501 ms/load 684 ms; Reader 290/392 ms; Captions 253/357 ms; Settings 179/282 ms. These are local development navigation observations, not Lighthouse scores, cold mobile-network results or production field measurements.
 
-## Published review
+## External actions and remaining release work
 
-Draft PR: https://github.com/aurorasoftware-labs/aurora_access/pull/1
-Review preview: https://07431924.aurora-access.pages.dev/screen
-Cloudflare deployment 07431924-deb2-4cce-8aa9-dd81b5c893f0 reported success.
+1. Install provider secrets and verified models now; see API-KEYS.md. This is required for live AI descriptions, simplification, translation and audio transcription. No successful AI processing is claimed.
+2. Sign in to the app with the intended owner account and assign its Firebase admin claim through a trusted administration environment. No default admin or email-based bypass exists.
+3. Verify Google sign-in/email flows, microphone permission/captions, actual screen selection, provider output/fallback, queued transcription and subtitle correctness with permissioned inputs and consenting users. Provider-dependent verification cannot finish without keys.
+4. Finish broader keyboard/screen-reader/zoom/device/offline and production performance review. Review prototype Firestore rules before broadly sharing the app. Sign the Windows distribution and check additional applications/platforms before claiming universal native compatibility.
+5. Review draft privacy/terms and the final product scope before merging/releasing. Remaining advanced integration work includes complete admin user-count/billing/queue telemetry; no data or scores have been invented to fill it.
 
-The deployed Screen Assist page was inspected in the ChatGPT browser: sharing is initially off, the share-picker control is present, and processing/continuous controls remain disabled before permission and consent. No screen capture was activated. A real synthetic Simplify request reached the deployed Pages-to-Worker API and returned the expected missing-provider configuration error. This verifies routing and graceful degradation, not AI processing.
+No production readiness, complete WCAG compliance, universal app support or completion of the entire master specification is claimed.

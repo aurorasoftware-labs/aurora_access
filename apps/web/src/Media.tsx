@@ -2,8 +2,14 @@ import { extractAudio } from "./audio";
 import { SaveButton } from "./Library";
 import { useEffect, useState, useRef } from "react";
 import { subtitles, type Segment } from "../../../packages/shared";
-export default function Media() {
-  const [file, setFile] = useState<File | null>(null);
+export default function Media({
+  transfer,
+  initialFile,
+}: {
+  transfer: (text: string, to: string) => void;
+  initialFile?: File | null;
+}) {
+  const [file, setFile] = useState<File | null>(initialFile ?? null);
   const [preview, setPreview] = useState("");
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState("");
@@ -14,6 +20,16 @@ export default function Media() {
   const abort = useRef<AbortController | null>(null);
   const job = useRef<{ id: string; token: string } | null>(null);
   const [background, setBackground] = useState(false);
+  const timedValid =
+    segments.length > 0 &&
+    segments.every(
+      (s, i) =>
+        Number.isFinite(s.start) &&
+        Number.isFinite(s.end) &&
+        s.start >= 0 &&
+        s.end > s.start &&
+        (i === 0 || s.start >= segments[i - 1].end),
+    );
   useEffect(() => {
     if (!file) return;
     const url = URL.createObjectURL(file);
@@ -184,6 +200,84 @@ export default function Media() {
         {text && (
           <>
             <SaveButton text={text} />
+            <div className="actions">
+              <button onClick={() => transfer(text, "reader")}>
+                Read transcript
+              </button>
+              <button onClick={() => transfer(text, "simplify")}>
+                Summarise or simplify
+              </button>
+              <button onClick={() => transfer(text, "translate")}>
+                Translate transcript
+              </button>
+            </div>
+            {segments.length > 0 && (
+              <details>
+                <summary>Edit timed captions</summary>
+                <p>
+                  Edit individual captions here to preserve subtitle timing.
+                  Times are seconds.
+                </p>
+                {segments.map((segment, index) => (
+                  <fieldset key={index}>
+                    <legend>Caption {index + 1}</legend>
+                    <label>
+                      Start
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value={segment.start}
+                        onChange={(e) =>
+                          setSegments((values) =>
+                            values.map((s, i) =>
+                              i === index
+                                ? { ...s, start: +e.target.value }
+                                : s,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    <label>
+                      End
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value={segment.end}
+                        onChange={(e) =>
+                          setSegments((values) =>
+                            values.map((s, i) =>
+                              i === index ? { ...s, end: +e.target.value } : s,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    <label>
+                      Caption text
+                      <textarea
+                        value={segment.text}
+                        onChange={(e) => {
+                          const updated = segments.map((s, i) =>
+                            i === index ? { ...s, text: e.target.value } : s,
+                          );
+                          setSegments(updated);
+                          setText(updated.map((s) => s.text).join(" "));
+                        }}
+                      />
+                    </label>
+                  </fieldset>
+                ))}
+                {!timedValid && (
+                  <p role="alert">
+                    Correct negative, overlapping or reversed times before
+                    exporting subtitles.
+                  </p>
+                )}
+              </details>
+            )}
             <label>
               Edit transcript
               <textarea
@@ -200,13 +294,13 @@ export default function Media() {
             <div className="actions">
               <button onClick={() => save(text, "txt")}>Download TXT</button>
               <button
-                disabled={!segments.length}
+                disabled={!timedValid}
                 onClick={() => save(subtitles(segments), "srt")}
               >
                 Download SRT
               </button>
               <button
-                disabled={!segments.length}
+                disabled={!timedValid}
                 onClick={() => save(subtitles(segments, true), "vtt")}
               >
                 Download VTT

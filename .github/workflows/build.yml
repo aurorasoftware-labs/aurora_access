@@ -19,3 +19,14 @@ jobs:
       - run: npm run build
       - run: npm run typecheck:api
 # Automated tests and automatic deployments intentionally deferred per user instruction.
+  windows-companion:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile native Windows reader
+        shell: powershell
+        run: ./scripts/build-companion.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AuroraAccess-Windows-Companion
+          path: .deploy/companion/AuroraAccess.Companion.exe

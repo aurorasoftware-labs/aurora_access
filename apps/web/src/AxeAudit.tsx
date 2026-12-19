@@ -1,9 +1,17 @@
 import DOMPurify from "dompurify";
 import { useRef, useState, useEffect } from "react";
 import axe from "axe-core";
-export default function AxeAudit() {
+export default function AxeAudit({
+  initialHtml = "",
+}: {
+  initialHtml?: string;
+}) {
   const frame = useRef<HTMLDivElement>(null);
-  const [html, setHtml] = useState("");
+  const [html, setHtml] = useState(initialHtml);
+  useEffect(() => {
+    setHtml(initialHtml);
+    setReport(null);
+  }, [initialHtml]);
   const [report, setReport] = useState<axe.AxeResults | null>(null);
   const [status, setStatus] = useState("");
   async function scan() {

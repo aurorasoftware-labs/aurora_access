@@ -49,7 +49,17 @@ export async function admin(
       const body = new TextDecoder().decode(await boundedBody(req, 2000));
       if (body.length > 2000) throw Error("Invalid configuration");
       const config = z
-        .object({ maintenance: z.boolean(), announcement: z.string().max(500) })
+        .object({
+          maintenance: z.boolean(),
+          announcement: z.string().max(500),
+          flags: z
+            .record(
+              z.enum(["vision", "simplify", "translate", "media", "web"]),
+              z.boolean(),
+            )
+            .optional(),
+          maxTextChars: z.number().int().min(1000).max(40000).default(40000),
+        })
         .strict()
         .parse(JSON.parse(body));
       await env.STATE.put("config", JSON.stringify(config));
@@ -63,11 +73,21 @@ export async function admin(
         { expirationTtl: 2592000 },
       );
     }
+    const providerKeys = await env.STATE.list({
+      prefix: "provider:",
+      limit: 10,
+    });
     const audit = await env.STATE.list({ prefix: "audit:", limit: 50 });
     return Response.json({
       config: JSON.parse((await env.STATE.get("config")) || "{}"),
       providerConfiguration:
-        "Keys remain secret; inspect /api/status for capabilities.",
+        "Keys remain secret; statistics reflect observed requests, not certification of availability.",
+      providers: await Promise.all(
+        providerKeys.keys.map(async (key) => ({
+          name: key.name.slice(9),
+          stats: JSON.parse((await env.STATE!.get(key.name)) || "{}"),
+        })),
+      ),
       metrics: JSON.parse((await env.STATE.get("metrics")) || "{}"),
       audit: await Promise.all(
         audit.keys.map(async (k) =>

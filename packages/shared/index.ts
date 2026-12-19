@@ -36,12 +36,24 @@ export const defaults = {
   rate: 1,
   language: "en-IN",
   captionSize: 28,
+  voice: "",
+  font: "system",
+  focus: true,
+  captionBackground: "black",
 };
 export function preferences(value: unknown): typeof defaults {
   const v = value as Partial<typeof defaults> | null;
   return {
     ...defaults,
     ...v,
+    font: ["system", "serif", "mono"].includes(v?.font ?? "")
+      ? v!.font!
+      : "system",
+    voice: typeof v?.voice === "string" ? v.voice : "",
+    focus: typeof v?.focus === "boolean" ? v.focus : true,
+    captionBackground: ["black", "navy"].includes(v?.captionBackground ?? "")
+      ? v!.captionBackground!
+      : "black",
     theme: ["light", "dark", "contrast"].includes(v?.theme ?? "")
       ? (v!.theme ?? defaults.theme)
       : defaults.theme,

@@ -41,3 +41,25 @@ export async function verifyModel(
     throw Error("Model does not accept images");
   verified.set(key, Date.now() + 300000);
 }
+export async function completionFetch(
+  url: string,
+  init: RequestInit,
+  fetcher: typeof fetch,
+) {
+  let response: Response | undefined;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    response = await fetcher(url, {
+      ...init,
+      signal: AbortSignal.timeout(25000),
+    });
+    if (response.status !== 429 && response.status < 500) return response;
+    if (attempt === 1) return response;
+    const wait = Math.min(
+      2000,
+      Math.max(500, Number(response.headers.get("Retry-After")) * 1000 || 500),
+    );
+    await response.body?.cancel();
+    await new Promise((resolve) => setTimeout(resolve, wait));
+  }
+  return response!;
+}
