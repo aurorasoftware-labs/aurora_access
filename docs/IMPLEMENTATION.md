@@ -56,3 +56,7 @@ The original PR #1 was merged externally at b1c0b71. New work is reviewed in dra
 
 Cloudflare reported successful deployment of https://0c7a73e7.aurora-access.pages.dev with stable branch alias https://codex-aurora-access.aurora-access.pages.dev. GitHub Actions Build run 50451235780 reported success for that commit. The deployed Worker secret-name list remained empty after the API update. No AI result is claimed.
 
+
+## Deployed review observation
+
+On https://0c7a73e7.aurora-access.pages.dev/ the production build rendered successfully. Its optional live axe self-review reported zero automated rule violations and one manual-review check in the observed Overview state. At viewport width 1280, document width was 1265 (no horizontal overflow). Browser Navigation Timing measured DOMContentLoaded 2630 ms and load 3075 ms for this one navigation. These are production-build browser observations, not Lighthouse scores or field data. The Windows CI artifact AuroraAccess-Windows-Companion was confirmed present, unexpired, in successful run 50451235780.
