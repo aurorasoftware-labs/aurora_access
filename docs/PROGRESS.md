@@ -1,20 +1,21 @@
 # Persistent progress
 
-- [x] Repository/architecture and original responsive ASL workspace.
-- [x] Core TC3 tool implementation plus shared transformations.
-- [x] Private-library/history/cloud-preference and account cleanup code.
-- [x] Server-authorised admin foundation.
-- [x] Durable media queue, temporary storage, retries, cancellation and video audio-decoding code.
-- [x] Local English OCR, reading resume/sections, accessibility presets, axe-core review and guided demo.
-- [x] Screen Assist without manual screenshot upload.
-- [x] Create and inspect standard Firestore database; deploy prototype owner-scoped rules.
-- [x] Deploy API Worker; bind Pages service and queue consumer.
-- [x] Production builds/type checks; selected real browser checks and defect corrections.
-- [ ] Provider secrets and verified models (deployed Worker has no secrets).
-- [ ] Successful live AI/Auth/storage/OCR/media/caption/screen-sharing acceptance evidence.
-- [ ] Full admin/feedback metrics, semantic-document expansion, native companion and expanded media demos.
-- [ ] Comprehensive accessibility, security and measured performance review.
-- [x] Publish review branch and draft PR #1; verify successful Cloudflare preview and deployed API configuration error.
+- [x] Core TC3 tools and shared transformation workflows.
+- [x] Local scanned-PDF/image OCR and structured document extraction/navigation/resume.
+- [x] Timed media editing, preview/export/transfers, queue and temporary storage.
+- [x] Native Windows companion compiled and Notepad extraction verified.
+- [x] Screen Assist and optional voice/navigation controls.
+- [x] Private saved text, cloud preferences, metadata history, feedback and account cleanup.
+- [x] Live synthetic Firebase account/data isolation/deletion verification.
+- [x] Admin claim enforcement, configuration/flags/limits and provider-observation metrics.
+- [x] Public pages, onboarding, synthetic speech/video demos and PWA assets.
+- [x] Supported-public-URL reader/audit with constrained fetching.
+- [x] Selected actual axe, keyboard and mobile-width checks; actual local navigation timings recorded.
+- [x] API/Firestore/Cloudflare service integration and follow-up draft PR #2.
+- [ ] Provider secrets and live AI/caption/queue/screen permission acceptance.
+- [ ] Owner admin claim and complete administrative user-count/billing/queue integration.
+- [ ] Broader device/screen-reader/offline/production performance review; native signing/distribution.
+- [ ] Production merge/release after review.
 
-See IMPLEMENTATION.md for authoritative scope and evidence. Do not mark all six areas or the master specification complete.
+Use IMPLEMENTATION.md and API-KEYS.md for exact evidence and blockers. No blanket completion or production-readiness claim is made.
 

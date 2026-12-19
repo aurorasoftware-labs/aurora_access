@@ -928,3 +928,24 @@ input[type="checkbox"] {
 .sidebar nav {
   flex-shrink: 0;
 }
+.app {
+  font-family: var(--reading-font, Inter, "Segoe UI", Arial, sans-serif);
+}
+.document-sections {
+  max-height: 240px;
+  overflow: auto;
+  margin: 16px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.document-sections button {
+  font-size: 0.85em;
+  text-align: left;
+}
+.sentence-highlight {
+  padding: 15px;
+  background: #fff1b8;
+  color: #10213f;
+  border-left: 4px solid #b67800;
+}

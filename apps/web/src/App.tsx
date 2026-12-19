@@ -1,3 +1,13 @@
+import PublicPage from "./PublicPage";
+import Companion from "./Companion";
+import Status from "./Status";
+import Onboarding from "./Onboarding";
+import Feedback from "./Feedback";
+import {
+  extractDocument,
+  documentSections,
+  currentSentence,
+} from "./documents";
 import ScreenAssist from "./ScreenAssist";
 import Demo from "./Demo";
 import OCR from "./OCR";
@@ -5,6 +15,7 @@ import Library, { SaveButton, SyncPreferences } from "./Library";
 import Admin from "./Admin";
 import { clearAccountData, recordHistory } from "./storage";
 import { lazy, Suspense } from "react";
+const PageReview = lazy(() => import("./PageReview"));
 const Media = lazy(() => import("./Media"));
 const Audit = lazy(() => import("./Audit"));
 const WebReader = lazy(() => import("./WebReader"));
@@ -136,6 +147,7 @@ export default function App() {
     }
   });
   const [text, setText] = useState("");
+  const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [original, setOriginal] = useState("");
   const [result, setResult] = useState("");
   const [status, setStatus] = useState("");
@@ -180,6 +192,13 @@ export default function App() {
     "--base-size": prefs.size + "px",
     "--leading": prefs.spacing,
     "--letters": prefs.letters + "px",
+    "--reading-font": (
+      {
+        system: "Inter, Segoe UI, Arial, sans-serif",
+        serif: "Georgia, serif",
+        mono: "Consolas, monospace",
+      } as Record<string, string>
+    )[prefs.font],
   } as CSSProperties;
   return (
     <div
@@ -209,9 +228,25 @@ export default function App() {
               {t.name.replace("Aurora ", "")}
             </NavLink>
           ))}
+          <NavLink to="/companion">
+            <BookOpen size={19} />
+            Windows companion
+          </NavLink>
           <NavLink to="/screen">
             <Eye size={19} />
             Screen Assist
+          </NavLink>
+          <NavLink to="/status">
+            <ShieldCheck size={19} />
+            Service status
+          </NavLink>
+          <NavLink to="/welcome">
+            <Settings size={19} />
+            Quick setup
+          </NavLink>
+          <NavLink to="/feedback">
+            <Headphones size={19} />
+            Feedback
           </NavLink>
           <NavLink to="/demo">
             <GraduationCap size={19} />
@@ -324,11 +359,43 @@ export default function App() {
             </p>
           )}
           <Routes>
+            {[
+              "features",
+              "how-it-works",
+              "about",
+              "privacy",
+              "terms",
+              "accessibility",
+              "faq",
+            ].map((page) => (
+              <Route
+                key={page}
+                path={"/" + page}
+                element={<PublicPage page={page} />}
+              />
+            ))}
+            <Route path="/companion" element={<Companion />} />
+            <Route path="/status" element={<Status />} />
+            <Route
+              path="/welcome"
+              element={<Onboarding setPrefs={setPrefs} />}
+            />
+            <Route path="/feedback" element={<Feedback />} />
             <Route
               path="/screen"
               element={<ScreenAssist transfer={transfer} />}
             />
-            <Route path="/demo" element={<Demo />} />
+            <Route
+              path="/demo"
+              element={
+                <Demo
+                  openMedia={(file) => {
+                    setMediaFile(file);
+                    navigate("/media");
+                  }}
+                />
+              }
+            />
             <Route
               path="/saved"
               element={<Library kind="saved" transfer={transfer} />}
@@ -490,7 +557,7 @@ export default function App() {
               path="/media"
               element={
                 <Suspense fallback={<p role="status">Loading media tools…</p>}>
-                  <Media />
+                  <Media transfer={transfer} initialFile={mediaFile} />
                 </Suspense>
               }
             />
@@ -544,6 +611,40 @@ export default function App() {
                     description="Choose what feels comfortable. Preferences are saved on this device."
                   />
                   <section className="panel settings-grid">
+                    <label>
+                      Readable font
+                      <select
+                        value={prefs.font}
+                        onChange={(e) =>
+                          setPrefs({ ...prefs, font: e.target.value })
+                        }
+                      >
+                        <option value="system">System sans serif</option>
+                        <option value="serif">Georgia serif</option>
+                        <option value="mono">Monospaced</option>
+                      </select>
+                    </label>
+                    <label>
+                      Preferred spoken language
+                      <select
+                        value={prefs.language}
+                        onChange={(e) =>
+                          setPrefs({ ...prefs, language: e.target.value })
+                        }
+                      >
+                        {[
+                          "en-IN",
+                          "hi-IN",
+                          "mr-IN",
+                          "gu-IN",
+                          "ta-IN",
+                          "te-IN",
+                          "bn-IN",
+                        ].map((l) => (
+                          <option key={l}>{l}</option>
+                        ))}
+                      </select>
+                    </label>
                     <label>
                       Appearance
                       <select
@@ -737,10 +838,21 @@ export default function App() {
               }
             />
           </Routes>
+          {new URLSearchParams(location.search).get("review") === "1" && (
+            <Suspense fallback={<p>Loading release review…</p>}>
+              <PageReview />
+            </Suspense>
+          )}
           <footer>
             <span>© {new Date().getFullYear()} Aurora Software Labs</span>
             <span>Thoughtfully built. Open to everyone.</span>
-            <Link to="/help">Privacy & accessibility</Link>
+            <div className="actions">
+              <Link to="/privacy">Privacy</Link>
+              <Link to="/accessibility">Accessibility</Link>
+              <Link to="/terms">Terms</Link>
+              <Link to="/faq">FAQ</Link>
+              <Link to="/about">About</Link>
+            </div>
           </footer>
         </main>
       </div>
@@ -817,17 +929,14 @@ function Reader({
   transfer: (s: string, to: string) => void;
 }) {
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [voice, setVoice] = useState("");
+  const [voice, setVoice] = useState(prefs.voice);
   const [rate, setRate] = useState(prefs.rate);
   const [pitch, setPitch] = useState(1);
   const [volume, setVolume] = useState(1);
   const [active, setActive] = useState("");
   const [position, setPosition] = useState(0);
   const [resume, setResume] = useState(false);
-  const sections = text
-    .split(/\n\s*\n/)
-    .map((t) => t.trim())
-    .filter(Boolean);
+  const sections = documentSections(text);
   useEffect(() => {
     if (resume)
       try {
@@ -849,50 +958,31 @@ function Reader({
       speechSynthesis.removeEventListener("voiceschanged", update);
     };
   }, []);
+  const extraction = useRef<AbortController | null>(null);
+  const [extracting, setExtracting] = useState(false);
+  useEffect(() => () => extraction.current?.abort(), []);
   async function extract(file: File) {
+    setExtracting(true);
+    extraction.current = new AbortController();
     try {
-      validateFile(file, "document");
-      status("Extracting document…");
-      let content = "";
-      if (file.name.endsWith(".pdf")) {
-        const pdf = await import("pdfjs-dist");
-        pdf.GlobalWorkerOptions.workerSrc = new URL(
-          "pdfjs-dist/build/pdf.worker.min.mjs",
-          import.meta.url,
-        ).href;
-        const task = pdf.getDocument({ data: await file.arrayBuffer() });
-        const doc = await task.promise;
-        if (doc.numPages > 100)
-          throw Error("Choose a PDF with 100 pages or fewer.");
-        for (let i = 1; i <= doc.numPages; i++) {
-          const page = await doc.getPage(i);
-          const items = await page.getTextContent();
-          content +=
-            items.items
-              .map((item) => ("str" in item ? item.str : ""))
-              .join(" ") + "\n\n";
-        }
-        await task.destroy();
-        if (!content.trim())
-          throw Error(
-            "No readable text. Scanned PDFs need OCR; paste extracted text instead.",
-          );
-      } else if (file.name.endsWith(".docx")) {
-        const mammoth = await import("mammoth");
-        content = (
-          await mammoth.extractRawText({
-            arrayBuffer: await file.arrayBuffer(),
-          })
-        ).value;
-      } else if (/\.(txt|md)$/i.test(file.name)) {
-        content = await file.text();
-      } else throw Error("Use PDF, DOCX, TXT or Markdown.");
-      setText(content.slice(0, 200000));
+      const content = await extractDocument(
+        file,
+        status,
+        extraction.current.signal,
+      );
+      setText(content);
+      setPosition(0);
       status(
-        "Document extracted locally. Check reading order before playback.",
+        "Document extracted locally. Review reading order and OCR accuracy.",
       );
     } catch (e) {
-      status((e as Error).message);
+      status(
+        (e as Error).name === "AbortError"
+          ? "Extraction cancelled."
+          : (e as Error).message,
+      );
+    } finally {
+      setExtracting(false);
     }
   }
   function read() {
@@ -905,13 +995,14 @@ function Reader({
     window.speechSynthesis?.cancel();
     const offset = position;
     const utterance = new SpeechSynthesisUtterance(text.slice(offset));
+    utterance.lang = prefs.language;
     utterance.rate = rate;
     utterance.pitch = pitch;
     utterance.volume = volume;
     utterance.voice = voices.find((v) => v.voiceURI === voice) ?? null;
     utterance.onboundary = (e) => {
       setPosition(offset + e.charIndex);
-      setActive(text.slice(offset + e.charIndex, offset + e.charIndex + 100));
+      setActive(currentSentence(text, offset + e.charIndex));
     };
     utterance.onend = () => {
       status("Reading finished.");
@@ -939,6 +1030,11 @@ function Reader({
       <section className="panel">
         <div className="section-heading">
           <h2>Aurora Reader</h2>
+          {extracting && (
+            <button onClick={() => extraction.current?.abort()}>
+              Cancel document extraction
+            </button>
+          )}
           <SaveButton text={text} />
           <button
             onClick={() => {
@@ -970,11 +1066,11 @@ function Reader({
             <button
               key={i}
               onClick={() => {
-                setPosition(text.indexOf(section));
+                setPosition(section.start);
                 status("Selected section " + (i + 1));
               }}
             >
-              Section {i + 1}: {section.slice(0, 50)}
+              Section {i + 1}: {section.title}
             </button>
           ))}
         </nav>
@@ -1124,7 +1220,7 @@ function Captions({
   const [transcript, setTranscript] = useState("");
   const [interim, setInterim] = useState("");
   const [segments, setSegments] = useState<Segment[]>([]);
-  const [language, setLanguage] = useState("en-IN");
+  const [language, setLanguage] = useState(prefs.language);
   const [size, setSize] = useState(prefs.captionSize);
   const display = useRef<HTMLDivElement>(null);
   useEffect(() => () => recognition.current?.abort(), []);
