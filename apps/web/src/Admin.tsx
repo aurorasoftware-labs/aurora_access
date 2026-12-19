@@ -1,6 +1,7 @@
 import { FeedbackList } from "./Feedback";
 import { useState } from "react";
 import { auth } from "./auth";
+import DemoManagement from "./DemoManagement";
 export default function Admin() {
   const [data, setData] = useState<unknown>(null);
   const [status, setStatus] = useState("");
@@ -18,7 +19,7 @@ export default function Admin() {
     try {
       if (!auth?.currentUser)
         throw Error("Sign in with an administrator account.");
-      const token = await auth.currentUser.getIdToken();
+      const token = await auth.currentUser.getIdToken(true);
       const r = await fetch("/api/admin", {
         method: save ? "POST" : "GET",
         headers: {
@@ -53,8 +54,10 @@ export default function Admin() {
   }
   return (
     <>
-      <h1>Administration</h1>
+      <h1>Management</h1>
+      <DemoManagement />
       <section className="panel">
+        <h2>System administration</h2>
         <p>
           Server-verified Firebase admin claim required. Private user content is
           not available here.

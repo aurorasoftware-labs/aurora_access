@@ -1106,3 +1106,20 @@ input[type="checkbox"] {
   color: #10213f;
   border-left: 4px solid #b67800;
 }
+
+.demo-access-id {
+  overflow-wrap: anywhere;
+}
+.demo-allowances {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.demo-allowances button {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

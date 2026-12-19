@@ -88,3 +88,18 @@ Workspace routes wait for Firebase authentication to resolve and redirect visito
 This is a navigation gate for a product that deliberately supports guests; it does not replace API authorization or Firestore rules. Guest content does not sync to Firebase, personal API keys remain in memory, and existing provider consent and private-data rules still apply.
 
 Validation: TypeScript/API checks and production build passed. Live browser checks verified direct Reader-to-login redirection, guest return to Reader, account creation and reset views, and a login DOM with no workspace sidebar or horizontal overflow. No real credentials were entered in those UI checks.
+
+
+### Persistent demo allowance and management
+
+Only `/api/demo` uses the owner's provider keys with fixed preset inputs. Its 10-attempt allowance is now stored in the `aurora-access-demo` D1 database through the `DEMO_DB` binding. A conditional atomic SQL update reserves one attempt before provider processing; concurrent requests cannot overdraw the balance. Validation failures, missing provider configuration, maintenance and rate-limit rejections do not consume attempts. A provider attempt counts even if it fails or the browser cancels, because the provider may already have billed it.
+
+Anonymous visitors share an allowance per network (Cloudflare's connecting IP), including after signing in. The stored access ID is an HMAC of that address with the server-held `DEMO_ID_SECRET`; raw addresses are not stored. Reloading, clearing local storage, and using another browser on the same network do not reset the counter. Shared networks share a balance, and changing network can create a new allowance; this is not a unique-person identity system. Preserve `DEMO_ID_SECRET` to preserve access IDs. No automatic time reset is applied.
+
+The demo shows the remaining balance and access ID. At zero, its Run button is disabled and the API rejects further processing with `DEMO_EXHAUSTED` and HTTP 403. The request-more link opens a WhatsApp draft to +91 98927 58104 with the access ID; it never sends a message automatically. Visitors can refresh their allowance after an owner update.
+
+Management is linked from the signed-in account page and workspace navigation, at `/management` (the existing `/admin` route also works). Its demo section lists the latest 100 allowances, supports exact-ID lookup, and replaces an existing balance with an integer from 0 to 100,000. A reset preserves lifetime attempts and writes an audit record in D1 in the same transaction. The server verifies Firebase tokens; only `demoManager: true` or the existing `admin: true` custom claim can manage balances. The narrower demo-manager claim cannot access system configuration or private user content. No account has automatically been granted this role; the owner's intended account must be confirmed before activation.
+
+Deployment: D1 database b68392c8-8777-4837-b654-7a189f278884 was created and `migrations/0001_demo_quota.sql` applied. `DEMO_DB` and an automatically generated secret `DEMO_ID_SECRET` were bound to the API Worker. All existing provider and queue credential secrets were preserved.
+
+Validation after implementation: production build passed; seven focused checks passed for initial quota, simultaneous reservations, resets, invalid balances, identity persistence, request rejection and role isolation. A live D1 check with an isolated synthetic record allowed exactly 10 of 20 simultaneous reservations, stopped at zero, and reset to 23 while preserving lifetime usage. Its fixture was removed. No provider calls were made for those checks. Account activation and an authenticated owner UI reset remain pending account confirmation.

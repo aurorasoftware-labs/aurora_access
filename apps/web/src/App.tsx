@@ -333,7 +333,7 @@ export default function App() {
           </NavLink>
           <NavLink to="/admin">
             <ShieldCheck size={19} />
-            Administration
+            Management
           </NavLink>
           <NavLink to="/web">
             <BookOpen size={19} />
@@ -479,6 +479,7 @@ export default function App() {
               element={<Library kind="history" transfer={transfer} />}
             />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/management" element={<Admin />} />
             <Route
               path="/"
               element={
@@ -1775,6 +1776,9 @@ function Account({
         description="Manage your profile and personal API connections."
       />
       <section className="panel">
+        <Link className="button" to="/management">
+          Open management
+        </Link>
         <p>
           Signed in as {user.email}. Email{" "}
           {user.emailVerified ? "verified" : "not verified"}.

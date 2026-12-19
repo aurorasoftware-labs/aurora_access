@@ -29,3 +29,9 @@ max_retries = 2
 name = "DEMO_LIMITER"
 namespace_id = "1002"
 simple = { limit = 3, period = 60 }
+
+[[d1_databases]]
+binding = "DEMO_DB"
+database_name = "aurora-access-demo"
+database_id = "b68392c8-8777-4837-b654-7a189f278884"
+migrations_dir = "migrations"

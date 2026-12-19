@@ -37,6 +37,7 @@ export async function demo(
       consent: true;
     },
   ) => Promise<unknown>,
+  beforeProcess: () => Promise<Response | null>,
 ) {
   const parsed = input.safeParse(
     JSON.parse(new TextDecoder().decode(await boundedBody(req, 1000))),
@@ -59,6 +60,8 @@ export async function demo(
         },
         { status: 503 },
       );
+    const blocked = await beforeProcess();
+    if (blocked) return blocked;
     const data = new FormData();
     data.append("consent", "true");
     data.append(
@@ -91,6 +94,8 @@ export async function demo(
       },
       { status: 503 },
     );
+  const blocked = await beforeProcess();
+  if (blocked) return blocked;
   const result = await process(ownerProviders(env), {
     operation: sample,
     text:
