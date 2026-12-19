@@ -1,4 +1,5 @@
 import { boundedBody } from "./body";
+import { manageDemo, type DemoQuotaEnv } from "./demo-quota";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
 export interface KV {
@@ -21,7 +22,7 @@ const keys = createRemoteJWKSet(
 );
 export async function admin(
   req: Request,
-  env: { FIREBASE_PROJECT_ID?: string; STATE?: KV },
+  env: { FIREBASE_PROJECT_ID?: string; STATE?: KV } & DemoQuotaEnv,
 ) {
   const token = req.headers.get("Authorization")?.replace(/^Bearer /, "");
   if (!token || !env.FIREBASE_PROJECT_ID)
@@ -35,11 +36,19 @@ export async function admin(
       audience: env.FIREBASE_PROJECT_ID,
       algorithms: ["RS256"],
     });
-    if (payload.admin !== true || !payload.sub)
+    const managingDemo = new URL(req.url).pathname === "/api/admin/demo";
+    const permitted =
+      payload.admin === true || (managingDemo && payload.demoManager === true);
+    if (!permitted || !payload.sub)
       return new Response(
-        JSON.stringify({ error: "Administrator role required." }),
+        JSON.stringify({
+          error: managingDemo
+            ? "Demo management role required."
+            : "Administrator role required.",
+        }),
         { status: 403 },
       );
+    if (managingDemo) return await manageDemo(req, env, payload.sub);
     if (!env.STATE)
       return new Response(
         JSON.stringify({ error: "Operational storage is unavailable." }),

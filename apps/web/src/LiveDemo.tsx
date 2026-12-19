@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+type Quota = { id: string; remaining: number; contact: string };
 export default function LiveDemo() {
+  const [quota, setQuota] = useState<Quota | null>(null);
   const [sample, setSample] = useState("vision");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -7,7 +9,23 @@ export default function LiveDemo() {
   const [status, setStatus] = useState("");
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
+  async function refreshQuota() {
+    try {
+      const response = await fetch("/api/demo/quota");
+      const data = await response.json();
+      if (!response.ok) throw Error(data.error);
+      setQuota(data.quota);
+    } catch {
+      setStatus(
+        "Demo allowance could not be loaded. Please refresh the allowance to try again.",
+      );
+    }
+  }
+  useEffect(() => {
+    void refreshQuota();
+  }, []);
   async function run() {
+    if (!quota || quota.remaining <= 0) return;
     setBusy(true);
     setResult("");
     setStatus("Processing the fixed sample live…");
@@ -20,6 +38,7 @@ export default function LiveDemo() {
         signal: abort.current.signal,
       });
       const data = await response.json();
+      if (data.quota) setQuota(data.quota);
       if (!response.ok) throw Error(data.error);
       setResult(data.text);
       setStatus(data.source + " Review the result for accuracy.");
@@ -41,6 +60,36 @@ export default function LiveDemo() {
         for fixed synthetic examples. Your personal API keys are not used. It
         does not accept your private content.
       </p>
+      <p role="status">
+        {quota
+          ? `${quota.remaining} demo uses remaining`
+          : "Loading demo allowance…"}
+      </p>
+      {quota && (
+        <p className="demo-access-id">
+          Demo access ID: <code>{quota.id}</code>
+        </p>
+      )}
+      {quota?.remaining === 0 && (
+        <div className="panel">
+          <h3>Your demo allowance is finished</h3>
+          <p>
+            Message +91 98927 58104 on WhatsApp to request more usage. Include
+            your demo access ID so we can update your allowance.
+          </p>
+          <a
+            className="button primary"
+            href={quota.contact}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Request more usage on WhatsApp
+          </a>
+        </div>
+      )}
+      <button onClick={() => void refreshQuota()} disabled={busy}>
+        Refresh allowance
+      </button>
       <label>
         Choose a live example
         <select
@@ -91,7 +140,11 @@ export default function LiveDemo() {
         processing. Provider retention terms apply.
       </label>
       <div className="actions">
-        <button className="primary" disabled={!consent || busy} onClick={run}>
+        <button
+          className="primary"
+          disabled={!consent || busy || !quota || quota.remaining === 0}
+          onClick={run}
+        >
           {busy ? "Processing live…" : "Run live demo"}
         </button>
         {busy && <button onClick={() => abort.current?.abort()}>Cancel</button>}
@@ -104,9 +157,13 @@ export default function LiveDemo() {
         </>
       )}
       <p className="muted">
-        Limited to three demo requests per minute per IP location. Results are
-        never pre-filled or simulated. If the owner’s keys are not configured, a
-        real configuration error is shown.
+        Includes 10 live AI attempts per network, shared across the preset
+        examples. Reloading or signing in does not reset this allowance. Each
+        submitted provider attempt counts, including provider errors or
+        cancellation. Invalid samples and missing provider configuration do not
+        count. Also limited to three demo requests per minute. Results are never
+        pre-filled or simulated. If the owner’s keys are not configured, a real
+        configuration error is shown.
       </p>
     </section>
   );

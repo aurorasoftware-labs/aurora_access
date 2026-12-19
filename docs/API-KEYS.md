@@ -37,3 +37,12 @@ Account → Try demo processes only fixed synthetic examples using your Worker s
 ## Existing setup compatibility
 
 An older PROVIDERS JSON secret and explicit model overrides remain supported. Individual API-key secrets take precedence for their provider. New setups should use only the three key names above. Leave the automatically configured JOB_CREDENTIAL_KEY unchanged while jobs are pending. Do not expose keys in source files, VITE variables, GitHub, PR comments or chat.
+
+
+## Demo allowance
+
+The preset demo uses your server-held keys, with 10 live AI attempts per network, shared across all presets. Normal personal-key requests are separate. After the allowance is exhausted, the demo offers a WhatsApp draft to +91 98927 58104 requesting more usage and including the access ID.
+
+From **My account → Open management → Demo usage management**, select or paste a visitor's demo access ID and set **Remaining uses** to your chosen number. This replaces the remaining balance; zero blocks usage. The visitor then clicks **Refresh allowance**. Management requires a server-issued Firebase `demoManager: true` or `admin: true` custom claim. Sign in again or reload management after that role is granted. The demo-manager claim only permits demo-balance management, not system configuration.
+
+`DEMO_DB` and `DEMO_ID_SECRET` are already bound to the deployed API Worker. Do not rotate or delete the latter unless deliberately resetting network identities. New environments must apply `migrations/0001_demo_quota.sql`, bind their own D1 database and set a random `DEMO_ID_SECRET` secret before enabling shared-key demos. Quota storage failures block shared-key processing.

@@ -1,4 +1,12 @@
 import {
+  demoIdentity,
+  demoQuota,
+  reserveDemo,
+  quotaDetails,
+  type DemoQuota,
+  type DemoQuotaEnv,
+} from "./demo-quota";
+import {
   ownerProviders,
   ownerAudio,
   withModelDefaults,
@@ -18,22 +26,23 @@ import {
   completionFetch,
   type Provider,
 } from "./providers";
-type Env = OwnerProviderEnv & {
-  ALLOWED_ORIGIN: string;
-  STATE?: KV;
-  FIREBASE_PROJECT_ID?: string;
-  MEDIA_QUEUE?: { send(value: unknown): Promise<void> };
-  PROVIDERS?: string;
-  GROQ_API_KEY?: string;
-  GROQ_AUDIO_MODEL?: string;
-  JOB_CREDENTIAL_KEY?: string;
-  DEMO_LIMITER?: {
-    limit: (v: { key: string }) => Promise<{ success: boolean }>;
+type Env = OwnerProviderEnv &
+  DemoQuotaEnv & {
+    ALLOWED_ORIGIN: string;
+    STATE?: KV;
+    FIREBASE_PROJECT_ID?: string;
+    MEDIA_QUEUE?: { send(value: unknown): Promise<void> };
+    PROVIDERS?: string;
+    GROQ_API_KEY?: string;
+    GROQ_AUDIO_MODEL?: string;
+    JOB_CREDENTIAL_KEY?: string;
+    DEMO_LIMITER?: {
+      limit: (v: { key: string }) => Promise<{ success: boolean }>;
+    };
+    RATE_LIMITER: {
+      limit: (v: { key: string }) => Promise<{ success: boolean }>;
+    };
   };
-  RATE_LIMITER: {
-    limit: (v: { key: string }) => Promise<{ success: boolean }>;
-  };
-};
 const schema = z.object({
   operation: z.enum(["vision", "simplify", "translate", "summary"]),
   text: z.string().max(40000).default(""),
@@ -161,7 +170,12 @@ export default {
         /^https:\/\/[a-z0-9-]+\.aurora-access\.pages\.dev$/.test(origin),
       );
     if (origin && permitted) headers["Access-Control-Allow-Origin"] = origin;
-    if (path === "/api/admin") {
+    if (
+      req.method !== "OPTIONS" &&
+      (path === "/api/admin" || path === "/api/admin/demo")
+    ) {
+      if (req.method === "POST" && !permitted)
+        return reply({ error: "Origin not allowed" }, 403);
       const response = await admin(req, env);
       for (const [k, v] of Object.entries(headers)) response.headers.set(k, v);
       return response;
@@ -176,6 +190,22 @@ export default {
             "Content-Type, Authorization, X-Job-Token",
         },
       });
+    if (path === "/api/demo/quota" && req.method === "GET") {
+      try {
+        return reply({
+          quota: quotaDetails(
+            await demoQuota(env, await demoIdentity(req, env)),
+          ),
+        });
+      } catch {
+        return reply(
+          {
+            error: "Demo usage storage is unavailable. Please try again later.",
+          },
+          503,
+        );
+      }
+    }
     if (
       ![
         "/api/demo",
@@ -212,7 +242,20 @@ export default {
           },
           429,
         );
+      let quota: DemoQuota | undefined;
       try {
+        const id = await demoIdentity(req, env);
+        quota = await demoQuota(env, id);
+        if (quota.remaining === 0)
+          return reply(
+            {
+              error:
+                "Your demo allowance is finished. Request more usage on WhatsApp.",
+              code: "DEMO_EXHAUSTED",
+              quota: quotaDetails(quota),
+            },
+            403,
+          );
         const configuration = JSON.parse(
           (await env.STATE?.get("config")) || "{}",
         );
@@ -221,17 +264,39 @@ export default {
             { error: "The demo is temporarily in maintenance." },
             503,
           );
-        const response = await demo(req, env, (providers, input) =>
-          route(providers, input, monitoredFetch(env.STATE)),
+        const response = await demo(
+          req,
+          env,
+          (providers, input) =>
+            route(providers, input, monitoredFetch(env.STATE)),
+          async () => {
+            const reservation = await reserveDemo(env, id);
+            quota = reservation.quota;
+            return reservation.allowed
+              ? null
+              : reply(
+                  {
+                    error:
+                      "Your demo allowance is finished. Request more usage on WhatsApp.",
+                    code: "DEMO_EXHAUSTED",
+                    quota: quotaDetails(quota),
+                  },
+                  403,
+                );
+          },
         );
-        for (const [k, v] of Object.entries(headers))
-          response.headers.set(k, v);
-        return response;
+        const data = (await response.json()) as Record<string, unknown>;
+        const withQuota = reply(
+          { ...data, quota: quotaDetails(quota) },
+          response.status,
+        );
+        return withQuota;
       } catch {
         return reply(
           {
             error:
               "Live demo processing failed. Retry later or use the local demo tools.",
+            ...(quota ? { quota: quotaDetails(quota) } : {}),
           },
           503,
         );
