@@ -32,3 +32,9 @@ See [deployment](docs/DEPLOYMENT.md), [architecture](docs/ARCHITECTURE.md), [pro
 ## Verification status
 
 Automated and live tests are deferred at the user's request until implementation is ready. No live AI or browser speech success is claimed. Never treat successful compilation as evidence of live provider functionality.
+
+## Current setup
+
+Firestore STANDARD database now exists in asia-south1 and prototype owner-scoped rules are deployed. The API Worker and its Pages API service binding and media queue are deployed. Install provider secrets next; their deployed list is empty. For native cross-app control, a companion application remains needed; the current Screen Assist uses explicitly selected browser window/screen sharing.
+
+The latest scope, verification and remaining work are recorded in docs/IMPLEMENTATION.md. Older baseline statements above must be read with that report.

@@ -17,5 +17,6 @@ export async function onRequest(context: Context) {
         },
       },
     );
-  return context.env.API.fetch(context.request);
+  const headers=new Headers(context.request.headers);if(!headers.has("Origin"))headers.set("Origin",new URL(context.request.url).origin);return context.env.API.fetch(new Request(context.request,{headers}));
 }
+

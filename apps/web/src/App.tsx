@@ -1,3 +1,9 @@
+import ScreenAssist from "./ScreenAssist";
+import Demo from "./Demo";
+import OCR from "./OCR";
+import Library, { SaveButton, SyncPreferences } from "./Library";
+import Admin from "./Admin";
+import { clearAccountData, recordHistory } from "./storage";
 import { lazy, Suspense } from "react";
 const Media = lazy(() => import("./Media"));
 const Audit = lazy(() => import("./Audit"));
@@ -203,6 +209,26 @@ export default function App() {
               {t.name.replace("Aurora ", "")}
             </NavLink>
           ))}
+          <NavLink to="/screen">
+            <Eye size={19} />
+            Screen Assist
+          </NavLink>
+          <NavLink to="/demo">
+            <GraduationCap size={19} />
+            Guided demo
+          </NavLink>
+          <NavLink to="/saved">
+            <FileText size={19} />
+            Saved content
+          </NavLink>
+          <NavLink to="/history">
+            <FileText size={19} />
+            History
+          </NavLink>
+          <NavLink to="/admin">
+            <ShieldCheck size={19} />
+            Administration
+          </NavLink>
           <NavLink to="/web">
             <BookOpen size={19} />
             Web reader
@@ -298,6 +324,20 @@ export default function App() {
             </p>
           )}
           <Routes>
+            <Route
+              path="/screen"
+              element={<ScreenAssist transfer={transfer} />}
+            />
+            <Route path="/demo" element={<Demo />} />
+            <Route
+              path="/saved"
+              element={<Library kind="saved" transfer={transfer} />}
+            />
+            <Route
+              path="/history"
+              element={<Library kind="history" transfer={transfer} />}
+            />
+            <Route path="/admin" element={<Admin />} />
             <Route
               path="/"
               element={
@@ -560,6 +600,32 @@ export default function App() {
                       />{" "}
                       Larger interaction targets
                     </label>
+                    <SyncPreferences prefs={prefs} setPrefs={setPrefs} />
+                    <div className="actions">
+                      {[
+                        "Low vision",
+                        "Caption focused",
+                        "Reading focused",
+                        "Reduced distraction",
+                      ].map((name, i) => (
+                        <button
+                          key={name}
+                          onClick={() =>
+                            setPrefs({
+                              ...defaults,
+                              ...[
+                                { size: 22, theme: "contrast", large: true },
+                                { captionSize: 40, theme: "dark" },
+                                { size: 20, spacing: 2 },
+                                { motion: false, spacing: 1.8 },
+                              ][i],
+                            })
+                          }
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
                     <button onClick={() => setPrefs({ ...defaults })}>
                       Reset preferences
                     </button>
@@ -710,6 +776,7 @@ function Output({
   return (
     <section className="panel">
       <h2>Your content</h2>
+      <SaveButton text={text} />
       <p className="output">{text}</p>
       <div className="actions">
         <button
@@ -755,6 +822,23 @@ function Reader({
   const [pitch, setPitch] = useState(1);
   const [volume, setVolume] = useState(1);
   const [active, setActive] = useState("");
+  const [position, setPosition] = useState(0);
+  const [resume, setResume] = useState(false);
+  const sections = text
+    .split(/\n\s*\n/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  useEffect(() => {
+    if (resume)
+      try {
+        localStorage.setItem(
+          "aurora.reading",
+          JSON.stringify({ text, position }),
+        );
+      } catch {
+        status("Reading position could not be saved.");
+      }
+  }, [resume, text, position]);
   useEffect(() => {
     if (!("speechSynthesis" in window)) return;
     const update = () => setVoices(speechSynthesis.getVoices());
@@ -819,19 +903,24 @@ function Reader({
       return;
     }
     window.speechSynthesis?.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
+    const offset = position;
+    const utterance = new SpeechSynthesisUtterance(text.slice(offset));
     utterance.rate = rate;
     utterance.pitch = pitch;
     utterance.volume = volume;
     utterance.voice = voices.find((v) => v.voiceURI === voice) ?? null;
-    utterance.onboundary = (e) =>
-      setActive(text.slice(e.charIndex, e.charIndex + 100));
+    utterance.onboundary = (e) => {
+      setPosition(offset + e.charIndex);
+      setActive(text.slice(offset + e.charIndex, offset + e.charIndex + 100));
+    };
     utterance.onend = () => {
       status("Reading finished.");
       setActive("");
     };
-    utterance.onerror = () =>
-      status("Playback failed. Try an installed voice.");
+    utterance.onerror = (event) => {
+      if (!["canceled", "interrupted"].includes(event.error))
+        status("Playback failed. Try an installed voice.");
+    };
     speechSynthesis.speak(utterance);
     status("Reading aloud.");
   }
@@ -841,10 +930,24 @@ function Reader({
         title="Give your words a voice."
         description="Read text and documents aloud, at your pace. Your documents are processed on this device."
       />
+      <OCR
+        onText={(value) => {
+          setText(value);
+          setPosition(0);
+        }}
+      />
       <section className="panel">
         <div className="section-heading">
           <h2>Aurora Reader</h2>
-          <button onClick={() => setText(sample)}>Try sample notes</button>
+          <SaveButton text={text} />
+          <button
+            onClick={() => {
+              setText(sample);
+              setPosition(0);
+            }}
+          >
+            Try sample notes
+          </button>
         </div>
         <label className="upload">
           Open a document · PDF, DOCX, TXT, MD · max 5 MB
@@ -862,6 +965,49 @@ function Reader({
             placeholder="Paste something you’d like to hear…"
           />
         </label>
+        <nav aria-label="Document sections" className="document-sections">
+          {sections.map((section, i) => (
+            <button
+              key={i}
+              onClick={() => {
+                setPosition(text.indexOf(section));
+                status("Selected section " + (i + 1));
+              }}
+            >
+              Section {i + 1}: {section.slice(0, 50)}
+            </button>
+          ))}
+        </nav>
+        <label>
+          <input
+            type="checkbox"
+            checked={resume}
+            onChange={(e) => {
+              setResume(e.target.checked);
+              if (!e.target.checked) localStorage.removeItem("aurora.reading");
+            }}
+          />
+          Remember this document and position on this device
+        </label>
+        <button
+          onClick={() => {
+            try {
+              const saved = JSON.parse(
+                localStorage.getItem("aurora.reading") || "null",
+              );
+              if (saved) {
+                setText(saved.text);
+                setPosition(saved.position);
+                setResume(true);
+              } else status("No saved reading position.");
+            } catch {
+              status("Saved position unavailable.");
+            }
+          }}
+        >
+          Continue saved reading
+        </button>
+        <button onClick={() => setPosition(0)}>Start from beginning</button>
         <div className="settings-grid">
           <label>
             Voice
@@ -1228,6 +1374,9 @@ function Transform({
       const data = await res.json();
       if (!res.ok) throw Error(data.error || "Processing failed.");
       setResult(data.text);
+      void recordHistory(kind).catch(() =>
+        status("Result ready; optional history could not be saved."),
+      );
       status(`AI-generated output from ${data.provider}. Review for accuracy.`);
     } catch (e) {
       status(
@@ -1486,7 +1635,10 @@ function Account({
                       "Permanently delete your account? This cannot be undone.",
                     )
                   )
-                    action(() => deleteUser(user));
+                    action(async () => {
+                      await clearAccountData();
+                      await deleteUser(user);
+                    });
                 }}
               >
                 Delete account

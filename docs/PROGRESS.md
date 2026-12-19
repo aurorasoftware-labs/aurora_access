@@ -1,18 +1,19 @@
-# Aurora Access — persistent progress
+# Persistent progress
 
-- [x] Inspect local workspace and supplied GitHub repository; preserve initial README history.
-- [x] Implement guest workspace, responsive branding and local accessibility preferences.
-- [x] Implement TC3 Reader/Captions and genuine-provider Vision request path.
-- [x] Implement shared text transforms, classroom notes, media, static audit, restricted Web Reader and optional voice control.
-- [x] Create dedicated Firebase project and web app through integration.
-- [x] Configure existing Pages build and public Firebase environment.
-- [x] Pass production compilation and separate API typecheck.
-- [x] Upgrade vulnerable dependencies; latest install reports zero advisories.
-- [x] Document exact implementation limits and live verification procedure.
-- [ ] Configure AI secrets and verified model IDs.
-- [x] Deploy Firebase Auth provider/redirect configuration (integration reports success; live sign-in remains unverified).
-- [ ] Complete persistence/admin/queue/semantic-document and expanded demo scope (see IMPLEMENTATION.md).
-- [ ] Authorise publication/deployment and perform live verification.
-- [ ] Automated tests and measured accessibility/performance review (deferred by user).
+- [x] Repository/architecture and original responsive ASL workspace.
+- [x] Core TC3 tool implementation plus shared transformations.
+- [x] Private-library/history/cloud-preference and account cleanup code.
+- [x] Server-authorised admin foundation.
+- [x] Durable media queue, temporary storage, retries, cancellation and video audio-decoding code.
+- [x] Local English OCR, reading resume/sections, accessibility presets, axe-core review and guided demo.
+- [x] Screen Assist without manual screenshot upload.
+- [x] Create and inspect standard Firestore database; deploy prototype owner-scoped rules.
+- [x] Deploy API Worker; bind Pages service and queue consumer.
+- [x] Production builds/type checks; selected real browser checks and defect corrections.
+- [ ] Provider secrets and verified models (deployed Worker has no secrets).
+- [ ] Successful live AI/Auth/storage/OCR/media/caption/screen-sharing acceptance evidence.
+- [ ] Full admin/feedback metrics, semantic-document expansion, native companion and expanded media demos.
+- [ ] Comprehensive accessibility, security and measured performance review.
+- [ ] Publish review branch and draft PR; record frontend deployment status.
 
-Not competition-ready yet: live image-description and caption acceptance, configuration and remaining scope are unverified. No app deployment or provider processing success is claimed.
+See IMPLEMENTATION.md for authoritative scope and evidence. Do not mark all six areas or the master specification complete.

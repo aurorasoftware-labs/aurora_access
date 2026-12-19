@@ -14,13 +14,17 @@
     "format": "prettier --write \"apps/**/*.{ts,tsx,css}\" \"packages/**/*.ts\" \"docs/**/*.md\" \"*.{json,md,ts}\""
   },
   "dependencies": {
+    "axe-core": "^4.14.1",
+    "dompurify": "^3.5.1",
     "firebase": "^13.5.1",
+    "jose": "^6.3.1",
     "lucide-react": "^0.468.0",
     "mammoth": "^1.9.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.0.0",
+    "tesseract.js": "^7.0.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {

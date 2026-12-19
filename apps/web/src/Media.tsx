@@ -1,3 +1,5 @@
+import { extractAudio } from "./audio";
+import { SaveButton } from "./Library";
 import { useEffect, useState, useRef } from "react";
 import { subtitles, type Segment } from "../../../packages/shared";
 export default function Media() {
@@ -10,6 +12,8 @@ export default function Media() {
   const [text, setText] = useState("");
   const [time, setTime] = useState(0);
   const abort = useRef<AbortController | null>(null);
+  const job = useRef<{ id: string; token: string } | null>(null);
+  const [background, setBackground] = useState(false);
   useEffect(() => {
     if (!file) return;
     const url = URL.createObjectURL(file);
@@ -32,14 +36,43 @@ export default function Media() {
     setStatus("Uploading and transcribing…");
     try {
       const data = new FormData();
-      data.append("file", file);
+      const upload = file.type.startsWith("video/")
+        ? await extractAudio(file)
+        : file;
+      if (background && upload.size > 10 * 1024 * 1024)
+        throw Error(
+          "Background jobs support up to 10 MB of extracted audio. Use direct processing for larger files.",
+        );
+      data.append("file", upload);
       data.append("consent", "true");
       const r = await fetch(
-        (import.meta.env.VITE_API_URL || "") + "/api/transcribe",
+        (import.meta.env.VITE_API_URL || "") +
+          (background ? "/api/jobs" : "/api/transcribe"),
         { method: "POST", body: data, signal: abort.current.signal },
       );
-      const output = await r.json();
+      let output = await r.json();
       if (!r.ok) throw Error(output.error);
+      if (background) {
+        job.current = { id: output.id, token: output.token };
+        while (true) {
+          if (abort.current.signal.aborted)
+            throw new DOMException("Cancelled", "AbortError");
+          await new Promise((resolve) => setTimeout(resolve, 6000));
+          const poll = await fetch("/api/jobs?id=" + job.current.id, {
+            headers: { "X-Job-Token": job.current.token },
+            signal: abort.current.signal,
+          });
+          const state = await poll.json();
+          if (!poll.ok) throw Error(state.error);
+          setStatus("Background job: " + state.status);
+          if (state.status === "complete") {
+            output = state.result;
+            break;
+          }
+          if (["cancelled", "failed"].includes(state.status))
+            throw Error(state.error || state.status);
+        }
+      }
       setText(output.text);
       setSegments(output.segments);
       setStatus("AI-generated transcript ready. Review for errors.");
@@ -64,10 +97,21 @@ export default function Media() {
       </div>
       <section className="panel">
         <p>
-          No files are stored by Aurora. Audio/video is sent to Groq for
-          transcription after consent. Its retention terms apply. Video formats
-          must contain a supported audio track.
+          Direct processing uses request memory. Optional background processing
+          stores media and results temporarily for up to 30 minutes, then
+          expires them. Cancellation is best effort once a provider request
+          starts. Audio/video is sent to Groq for transcription after consent.
+          Its retention terms apply. Video formats must contain a supported
+          audio track.
         </p>
+        <label>
+          <input
+            type="checkbox"
+            checked={background}
+            onChange={(e) => setBackground(e.target.checked)}
+          />
+          Use background queue (max 10 MB of audio; temporary 30 minute storage)
+        </label>
         <label>
           Select media
           <input
@@ -122,12 +166,24 @@ export default function Media() {
             Transcribe media
           </button>
           {busy && (
-            <button onClick={() => abort.current?.abort()}>Cancel</button>
+            <button
+              onClick={() => {
+                abort.current?.abort();
+                if (job.current)
+                  void fetch("/api/jobs?id=" + job.current.id, {
+                    method: "DELETE",
+                    headers: { "X-Job-Token": job.current.token },
+                  });
+              }}
+            >
+              Cancel
+            </button>
           )}
         </div>
         <p role="status">{status}</p>
         {text && (
           <>
+            <SaveButton text={text} />
             <label>
               Edit transcript
               <textarea

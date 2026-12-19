@@ -1,9 +1,15 @@
+import { boundedBody } from "./body";
+import { admin, type KV } from "./admin";
+import { jobs, consume } from "./jobs";
 import { extractWeb } from "./web";
 import { transcribe } from "./media";
 import { z } from "zod";
 import { endpoint, verifyModel, type Provider } from "./providers";
 type Env = {
   ALLOWED_ORIGIN: string;
+  STATE?: KV;
+  FIREBASE_PROJECT_ID?: string;
+  MEDIA_QUEUE?: { send(value: unknown): Promise<void> };
   PROVIDERS?: string;
   GROQ_API_KEY?: string;
   GROQ_AUDIO_MODEL?: string;
@@ -89,6 +95,7 @@ export async function route(
   );
 }
 export default {
+  queue: consume,
   async fetch(req: Request, env: Env) {
     const headers = {
       "Content-Type": "application/json",
@@ -103,21 +110,38 @@ export default {
     if (path === "/api/status")
       return reply({
         configured: Boolean(env.PROVIDERS),
+        mediaConfigured: Boolean(env.GROQ_API_KEY && env.GROQ_AUDIO_MODEL),
+        backgroundJobs: Boolean(env.MEDIA_QUEUE),
         storage: "Uploads are not stored by this API.",
       });
-    if (req.headers.get("Origin") !== env.ALLOWED_ORIGIN)
-      return reply({ error: "Origin not allowed" }, 403);
+    const origin = req.headers.get("Origin");
+    const permitted =
+      origin === env.ALLOWED_ORIGIN ||
+      Boolean(
+        origin &&
+        /^https:\/\/[a-z0-9-]+\.aurora-access\.pages\.dev$/.test(origin),
+      );
+    if (origin && permitted) headers["Access-Control-Allow-Origin"] = origin;
+    if (path === "/api/admin") {
+      const response = await admin(req, env);
+      for (const [k, v] of Object.entries(headers)) response.headers.set(k, v);
+      return response;
+    }
+    if (!permitted) return reply({ error: "Origin not allowed" }, 403);
     if (req.method === "OPTIONS")
       return new Response(null, {
         headers: {
           ...headers,
           "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-          "Access-Control-Allow-Headers": "Content-Type",
+          "Access-Control-Allow-Headers":
+            "Content-Type, Authorization, X-Job-Token",
         },
       });
     if (
-      !["/api/process", "/api/transcribe", "/api/web"].includes(path) ||
-      req.method !== "POST"
+      !["/api/process", "/api/transcribe", "/api/web", "/api/jobs"].includes(
+        path,
+      ) ||
+      (req.method !== "POST" && path !== "/api/jobs")
     )
       return reply({ error: "Not found" }, 404);
     if (!env.RATE_LIMITER)
@@ -130,9 +154,29 @@ export default {
         { error: "Request limit reached. Try again in a minute." },
         429,
       );
+    if (path === "/api/jobs") {
+      const r = await jobs(req, env);
+      for (const [k, v] of Object.entries(headers)) r.headers.set(k, v);
+      return r;
+    }
+    if (env.STATE && req.method === "POST" && path !== "/api/jobs") {
+      const counts = JSON.parse((await env.STATE.get("metrics")) || "{}");
+      counts[path] = (counts[path] || 0) + 1;
+      counts.updatedAt = new Date().toISOString();
+      await env.STATE.put("metrics", JSON.stringify(counts));
+    }
+    const config = JSON.parse((await env.STATE?.get("config")) || "{}");
+    if (config.maintenance)
+      return reply(
+        {
+          error:
+            "Service maintenance is enabled. Local Reader remains available.",
+        },
+        503,
+      );
     if (path === "/api/web") {
       try {
-        const raw = await req.text();
+        const raw = new TextDecoder().decode(await boundedBody(req, 4000));
         if (raw.length > 4000)
           return reply({ error: "URL request too large" }, 413);
         const value = JSON.parse(raw);

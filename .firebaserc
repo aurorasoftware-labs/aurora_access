@@ -1,3 +1,7 @@
 {
-  "projects": { "default": "asl-aurora-access" }
+  "projects": {
+    "default": "asl-aurora-access"
+  },
+  "targets": {},
+  "etags": {}
 }

@@ -1,47 +1,43 @@
-# Implementation report
+# Current implementation and release status
 
-## Repository and external resources
+This report supersedes the earlier foundation-only report.
 
-Source: aurorasoftware-labs/aurora_access; local branch codex/aurora-access, based on initial upstream commit 99df273. No source push, merge, application deployment or production release performed.
+## Implemented
 
-Created Firebase project asl-aurora-access and web app 1:804147427658:web:7e0c6b57e73294aa3de9b3 using the connected integration. Billing was not enabled. Configured existing Cloudflare Pages project aurora-access with npm run build, dist and public Firebase environment variables for production and preview. Existing GitHub linkage and unrelated resources were preserved.
+- Guest dashboard, TC3 Vision/Reader/Captions request and browser workflows, Simplify, Translate, summaries, shared text transfer and synthetic classroom notes.
+- Screen Assist: explicit browser window/tab/display selection, visible sharing state, stop control, on-demand AI description, optional 10-second continuous descriptions, optional device speech and result transfer. No manual screenshot upload is required. It reads shared visible content; it does not navigate or inspect controls in arbitrary native apps. Native OS/mobile integration is a separate outstanding deliverable.
+- Local English scanned-image OCR with bundled Tesseract engine/language data; PDF/DOCX/text extraction; reading section selection and optional local reading resume; voice/rate/pitch/volume controls.
+- Signed-in private saved text, opt-in metadata-only history, explicit cloud preference save/load and cloud-data cleanup before account deletion. Guest content is not automatically persisted.
+- Admin UI and server-side Firebase JWT validation requiring a verified admin custom claim. Operational maintenance/announcement configuration, approximate aggregate request counters and administrative configuration audit records. No private user documents are exposed to admins. Full user-count, billing and queue dashboards and feedback management remain incomplete.
+- Audio/video preview, browser decoding to mono WAV for supported video codecs, direct transcription adapter and background queue with bounded retries, polling, cancellation and temporary 30-minute storage. Unsupported codecs fail visibly. Background max 10 MB; direct max 20 MB; duration max 10 minutes. Cancellation is best effort after processing begins; KV consistency can delay updates.
+- Restricted public-page extraction, static HTML checks and genuine axe-core review of sanitized HTML. Sanitization removes scripts, original styles, URLs and unsafe content, so rendered results do not represent full live-site WCAG compliance or original computed contrast.
+- Accessibility presets, adjustable themes/spacing/targets/captions, optional voice commands, PWA shell, guided demonstration, deployment configuration and competition dossier.
 
-## Implemented, not yet live-verified
+## External resources configured
 
-Guest workspace, Reader, Captions, Vision adapter and upload workflow, Simplify, Translate, summaries, shared text transfer, Classroom sample notes, media transcription adapter/preview/export, static HTML audit, restricted public-page reader, optional voice navigation, local accessibility preferences, account UI, PWA shell, security headers and API validation/rate limiting. Provider calls use Groq/OpenRouter/Gemini only; no provider secrets are bundled.
+- GitHub: aurorasoftware-labs/aurora_access, codex/aurora-access branch.
+- Firebase: asl-aurora-access; web app 1:804147427658:web:7e0c6b57e73294aa3de9b3. Auth configuration deployment reported success.
+- Firestore: (default), STANDARD edition, asia-south1. Database readiness confirmed in the ChatGPT browser and CLI. Prototype ownership/field-validation rules deployment job 1797657467418 reported success.
+- Cloudflare: existing aurora-access Pages build configured; API service binding installed for production/preview. aurora-access-api Worker deployed through integration; state namespace and aurora-access-media queue created and consumer connected.
+- No provider secrets are configured: the deployed Worker's secret-name list is empty. Provider processing is therefore unavailable, with explicit errors. No billing upgrade or provider subscription was introduced.
 
-## Partial features and limits
+## Verification evidence
 
-- Vision, Simplify, Translate and Media need provider keys and verified model configuration. Their live success is not established.
-- Accounts need Firebase provider enablement, authorised domains and live authentication verification. No server-side privileged endpoints exist.
-- Reader preserves plain text/page breaks but not full PDF/DOCX semantic structure. Scanned PDFs require external OCR or Vision on image pages. Speech boundary feedback is a preview, not precise sentence highlighting. No downloadable generated audio.
-- Captions depend on browser service availability. Timings are approximate capture times, not word alignment or speaker identification. Restarting may introduce timing gaps.
-- Media is a cancellable synchronous upload/request up to 20 MB and 10 minutes. No durable background queue, server-side video transcoding or long-recording processing.
-- Web extraction is limited to three trusted hosts and article/main elements. Meaningful inline links and all heading structures are not preserved. Other sources have a paste alternative.
-- Audit is static heuristics, not axe-core. It cannot evaluate computed contrast, interactive keyboard behaviour or complete WCAG conformance.
-- PWA uses an SVG icon and offline cache; installation behaviour differs across browsers. No push notifications or background recording.
-- Preferences are local only. No Firestore database was provisioned, and local rules deny all access.
+- Production React build and API/Pages Function type checks passed after feature integration.
+- npm installation reports zero known dependency advisories after updates; this is not a complete security assessment.
+- Live ChatGPT-browser checks: guest dashboard renders; Reader sample populates and creates section navigation; device voices enumerate; read action enters reading state; stop handling was corrected to avoid treating cancellation as playback failure.
+- Live low-vision preset changes appearance to High contrast, font size to 22 and larger targets on; reset control restored defaults.
+- Real axe-core run on synthetic markup found two critical violations: unnamed button and missing image alt. The previous iframe invocation failure was reproduced and fixed with sanitized shadow-DOM preview.
+- No claim of live AI transcription/description/translation success. No successful authenticated persistence/deletion flow, OCR recognition, audio decoding, browser captioning, screen capture or native cross-app integration has been established.
+- Screen sharing/microphone capture require explicit user selection/permission. These were not silently activated during verification.
+- Bundles are code-split for document parsing, auditing, OCR and Firestore. Build output reports gzip sizes; no Lighthouse score, screen-reader certification or broad device compatibility claim exists.
 
-## Not implemented
+## Release blockers and remaining scope
 
-Cloud-synchronised preferences, saved documents, optional processing-history persistence, administrative dashboard/analytics/configuration, durable processing queues, reliable video audio extraction, full document navigation/resume, onboarding presets, fully curated image/audio/video demos, public website auditing with axe, production account/data deletion flow for saved content (no saved-content backend exists).
+1. Install Groq/OpenRouter/Gemini keys and verified capability-specific model IDs; use scripts/configure-providers.mjs with process environment variables and authenticated Wrangler. Never commit or paste secrets into source.
+2. Assign the admin custom claim to the intended existing Firebase UID using a trusted Admin SDK environment. No email-based bypass or default admin exists.
+3. Complete live Auth, private storage isolation, account deletion, OCR, caption microphone, media/queue, screen sharing, provider fallback and offline verification with consenting users and permissioned data.
+4. Perform thorough keyboard/screen-reader/mobile/zoom/contrast/security/performance review and resolve findings. Current checks are limited and do not prove WCAG compliance or production readiness.
+5. Complete the native companion/extension integrations required for deeper arbitrary-app access, scanned-PDF page rasterization OCR, full semantic DOCX/PDF navigation, expanded synthetic speech/video samples, broader public website audits and complete admin/feedback metrics.
 
-## Evidence
-
-- Frontend TypeScript compilation and Vite production build passed.
-- Separate API TypeScript compilation passed.
-- Dependency install audit after upgrades: 0 known vulnerabilities reported by npm. This is not proof of absence of security defects.
-- Initial build: entry JS 311.43 kB / 99.67 kB gzip, DOCX extractor chunk 419.45 kB / 131.24 kB gzip, PDF chunk 451.89 kB / 135.88 kB gzip, PDF worker 1,271.92 kB. Document processors are loaded only when needed.
-- No automated unit/integration/e2e/accessibility tests were run, following the user's explicit instruction to finish implementation before live testing.
-- No live provider, Firebase authentication, microphone, camera, keyboard, screen-reader or offline acceptance results are claimed.
-- No Lighthouse score or field performance measurements were collected.
-
-## Required release actions
-
-Set PROVIDERS, GROQ_API_KEY and GROQ_AUDIO_MODEL as Worker secrets. Configure exact origins and VITE_API_URL/CSP. Enable Firebase Email/Password and Google, configure domains. Authorise code publication/deployment; then perform live acceptance using docs/LIVE-VERIFICATION.md. Complete remaining product scope before calling the entire master specification or competition acceptance criteria fulfilled.
-
-A same-origin Pages Function forwards API requests through an `API` service binding. When the binding is missing it returns an explicit setup error. The function is included in the API typecheck. No binding or Worker deployment is claimed.
-
-## Firebase Auth configuration update
-
-The integration reported auth configuration deployment job 1797656497024 successful (100%). The submitted configuration enables Email/Password and Google with Aurora branding and authorised redirect URIs. This is configuration deployment evidence, not proof of a successful sign-in, OAuth consent configuration, email delivery or account deletion. Live verification is still required. No frontend or API Worker deployment has been performed.
+The six requested areas have been advanced; they are not all complete. The application must not be described as fully production-ready or competition-ready until the blockers and required acceptance checks are resolved.

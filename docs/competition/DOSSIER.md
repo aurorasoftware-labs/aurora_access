@@ -136,3 +136,7 @@ Use the three-minute script, then explain the following during the remaining dem
 - [ ] Complete remaining required product scope or explicitly narrow the submission claim.
 - [ ] Rehearse keyboard-only demonstration and provider-failure fallback.
 - [ ] Confirm all submission statements match actual implementation evidence.
+
+## Expanded implementation update
+
+The current build adds signed-in private text/history/preferences, prototype owner-scoped Firestore rules, server-verified admin configuration, queued media processing, local English OCR, reading sections/resume, presets, sanitized axe-core review, guided demo and Screen Assist. Firestore and the Worker/queue/Pages binding are configured. The deployed Worker has no provider secrets, so genuine AI results remain blocked. Native integration across arbitrary apps, comprehensive live verification, full administration/feedback and richer synthetic media demos remain incomplete. The current implementation report supersedes earlier matrix statements about absent persistence or admin code.

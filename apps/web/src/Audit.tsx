@@ -1,3 +1,4 @@
+import AxeAudit from "./AxeAudit";
 import { useState } from "react";
 type Finding = {
   severity: string;
@@ -156,6 +157,7 @@ export default function Audit() {
           </p>
         </div>
       </div>
+      <AxeAudit />
       <section className="panel">
         <label>
           HTML to review
