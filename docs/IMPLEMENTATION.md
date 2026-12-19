@@ -74,3 +74,6 @@ Draft PR #3: https://github.com/aurorasoftware-labs/aurora_access/pull/3. Deploy
 
 Real ChatGPT-browser verification confirmed the sign-in screen's Try demo / Continue as guest controls, the three-provider personal connection panel and password-masked key inputs. Try demo navigated to the fixed-sample live demonstration, which reported the genuine missing-owner-provider configuration error after a synthetic request. No successful AI processing is claimed. Temporary job credential protection is configured; owner AI provider secrets remain unconfigured as last inspected.
 
+## Preconfigured model defaults
+
+Owner demo setup now needs only GROQ_API_KEY, OPENROUTER_API_KEY and GEMINI_API_KEY secrets. Text/vision defaults and whisper-large-v3-turbo transcription are configured in packages/shared/provider-defaults.ts, shared by the Worker and personal-key form. Owner JSON configuration remains backward-compatible; individual key secrets take precedence. Defaults were checked against current official documentation, and the OpenRouter public catalogue confirmed the selected Scout model's image/text modalities. Account-level availability is checked at runtime. No live generation is claimed without real keys.

@@ -1,3 +1,9 @@
+import {
+  ownerProviders,
+  ownerAudio,
+  withModelDefaults,
+  type OwnerProviderEnv,
+} from "./config";
 import { demo } from "./demo";
 import { monitoredFetch } from "./monitor";
 import { boundedBody } from "./body";
@@ -12,7 +18,7 @@ import {
   completionFetch,
   type Provider,
 } from "./providers";
-type Env = {
+type Env = OwnerProviderEnv & {
   ALLOWED_ORIGIN: string;
   STATE?: KV;
   FIREBASE_PROJECT_ID?: string;
@@ -136,10 +142,10 @@ export default {
     const path = new URL(req.url).pathname;
     if (path === "/api/status")
       return reply({
-        configured: Boolean(env.PROVIDERS),
+        configured: ownerProviders(env).length > 0,
         personalRequests:
           "Bring your own provider keys; server demo keys cannot process arbitrary user content.",
-        mediaConfigured: Boolean(env.GROQ_API_KEY && env.GROQ_AUDIO_MODEL),
+        mediaConfigured: Boolean(ownerAudio(env).GROQ_API_KEY),
         backgroundJobs: Boolean(env.MEDIA_QUEUE),
         storage:
           "Direct requests are processed in memory; opted-in background media expires after 30 minutes.",
@@ -338,7 +344,7 @@ export default {
         );
       return reply(
         await route(
-          parsed.data.providers!,
+          parsed.data.providers!.map(withModelDefaults),
           parsed.data,
           monitoredFetch(env.STATE),
         ),

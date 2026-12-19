@@ -8,6 +8,13 @@ simple = { limit = 20, period = 60 }
 [vars]
 ALLOWED_ORIGIN = "https://aurora-access.pages.dev"
 FIREBASE_PROJECT_ID = "asl-aurora-access"
+GROQ_TEXT_MODEL = "openai/gpt-oss-20b"
+GROQ_VISION_MODEL = "qwen/qwen3.8-27b"
+GROQ_AUDIO_MODEL = "whisper-large-v3-turbo"
+OPENROUTER_TEXT_MODEL = "meta-llama/llama-4-scout"
+OPENROUTER_VISION_MODEL = "meta-llama/llama-4-scout"
+GEMINI_TEXT_MODEL = "gemini-3.8-flash"
+GEMINI_VISION_MODEL = "gemini-3.8-flash"
 [[kv_namespaces]]
 binding = "STATE"
 id = "45b0b213260f4bd1805c8412efc1b486"

@@ -1,3 +1,4 @@
+import { ownerProviders, ownerAudio, type OwnerProviderEnv } from "./config";
 import { z } from "zod";
 import { demoImage, demoAudio } from "./demo-assets";
 import { boundedBody } from "./body";
@@ -24,7 +25,7 @@ const lesson =
   "Photosynthesis is the process by which plants convert light energy into chemical energy. Chlorophyll absorbs sunlight. Using water and carbon dioxide, plants produce glucose and release oxygen.";
 export async function demo(
   req: Request,
-  env: { PROVIDERS?: string; GROQ_API_KEY?: string; GROQ_AUDIO_MODEL?: string },
+  env: OwnerProviderEnv,
   process: (
     providers: Provider[],
     input: {
@@ -50,7 +51,7 @@ export async function demo(
     );
   const { sample, language } = parsed.data;
   if (sample === "media") {
-    if (!env.GROQ_API_KEY || !env.GROQ_AUDIO_MODEL)
+    if (!ownerAudio(env).GROQ_API_KEY)
       return Response.json(
         {
           error:
@@ -73,7 +74,7 @@ export async function demo(
         method: "POST",
         body: data,
       }),
-      env,
+      ownerAudio(env),
     );
     return Response.json({
       ...result,
@@ -82,7 +83,7 @@ export async function demo(
         "Live processing of the fixed synthetic speech sample using the owner’s demo connection.",
     });
   }
-  if (!env.PROVIDERS)
+  if (!ownerProviders(env).length)
     return Response.json(
       {
         error:
@@ -90,7 +91,7 @@ export async function demo(
       },
       { status: 503 },
     );
-  const result = await process(JSON.parse(env.PROVIDERS), {
+  const result = await process(ownerProviders(env), {
     operation: sample,
     text:
       sample === "vision"
