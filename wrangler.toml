@@ -18,3 +18,7 @@ queue = "aurora-access-media"
 queue = "aurora-access-media"
 max_batch_size = 1
 max_retries = 2
+[[ratelimits]]
+name = "DEMO_LIMITER"
+namespace_id = "1002"
+simple = { limit = 3, period = 60 }

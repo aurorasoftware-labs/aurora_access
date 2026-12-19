@@ -28,7 +28,7 @@ export default function Status() {
         <p role="status">{status}</p>
         {data && (
           <dl>
-            <dt>AI providers</dt>
+            <dt>Owner-funded demo providers</dt>
             <dd>
               {data.configured
                 ? "Configured; live health requires a processing request"

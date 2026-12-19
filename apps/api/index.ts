@@ -1,3 +1,4 @@
+import { demo } from "./demo";
 import { monitoredFetch } from "./monitor";
 import { boundedBody } from "./body";
 import { admin, type KV } from "./admin";
@@ -19,6 +20,10 @@ type Env = {
   PROVIDERS?: string;
   GROQ_API_KEY?: string;
   GROQ_AUDIO_MODEL?: string;
+  JOB_CREDENTIAL_KEY?: string;
+  DEMO_LIMITER?: {
+    limit: (v: { key: string }) => Promise<{ success: boolean }>;
+  };
   RATE_LIMITER: {
     limit: (v: { key: string }) => Promise<{ success: boolean }>;
   };
@@ -30,6 +35,18 @@ const schema = z.object({
   mode: z.string().max(100).default("Quick description"),
   language: z.string().max(60).default("English"),
   consent: z.literal(true),
+  providers: z
+    .array(
+      z.object({
+        name: z.enum(["groq", "openrouter", "gemini"]),
+        key: z.string().min(1).max(512),
+        textModel: z.string().max(150).optional(),
+        visionModel: z.string().max(150).optional(),
+        audioModel: z.string().max(150).optional(),
+      }),
+    )
+    .max(3)
+    .optional(),
 });
 const circuits = new Map<string, { failures: number; until: number }>();
 export async function route(
@@ -120,6 +137,8 @@ export default {
     if (path === "/api/status")
       return reply({
         configured: Boolean(env.PROVIDERS),
+        personalRequests:
+          "Bring your own provider keys; server demo keys cannot process arbitrary user content.",
         mediaConfigured: Boolean(env.GROQ_API_KEY && env.GROQ_AUDIO_MODEL),
         backgroundJobs: Boolean(env.MEDIA_QUEUE),
         storage:
@@ -153,6 +172,7 @@ export default {
       });
     if (
       ![
+        "/api/demo",
         "/api/process",
         "/api/transcribe",
         "/api/web",
@@ -172,6 +192,45 @@ export default {
         { error: "Request limit reached. Try again in a minute." },
         429,
       );
+    if (path === "/api/demo") {
+      if (!env.DEMO_LIMITER)
+        return reply({ error: "Demo rate limiting is not configured." }, 503);
+      const allowed = await env.DEMO_LIMITER.limit({
+        key: req.headers.get("CF-Connecting-IP") || "local",
+      });
+      if (!allowed.success)
+        return reply(
+          {
+            error:
+              "Demo limit reached. Please wait a minute or use your own key.",
+          },
+          429,
+        );
+      try {
+        const configuration = JSON.parse(
+          (await env.STATE?.get("config")) || "{}",
+        );
+        if (configuration.maintenance)
+          return reply(
+            { error: "The demo is temporarily in maintenance." },
+            503,
+          );
+        const response = await demo(req, env, (providers, input) =>
+          route(providers, input, monitoredFetch(env.STATE)),
+        );
+        for (const [k, v] of Object.entries(headers))
+          response.headers.set(k, v);
+        return response;
+      } catch {
+        return reply(
+          {
+            error:
+              "Live demo processing failed. Retry later or use the local demo tools.",
+          },
+          503,
+        );
+      }
+    }
     if (path === "/api/jobs") {
       const r = await jobs(req, env);
       for (const [k, v] of Object.entries(headers)) r.headers.set(k, v);
@@ -209,7 +268,7 @@ export default {
     }
     if (path === "/api/transcribe") {
       try {
-        return reply(await transcribe(req, env));
+        return reply(await transcribe(req, env, { personal: true }));
       } catch (e) {
         return reply({ error: (e as Error).message }, 503);
       }
@@ -269,17 +328,17 @@ export default {
         return reply({ error: "Text exceeds the current service limit." }, 413);
       if (parsed.data.operation !== "vision" && !parsed.data.text.trim())
         return reply({ error: "Enter text first" }, 400);
-      if (!env.PROVIDERS)
+      if (!parsed.data.providers?.length)
         return reply(
           {
             error:
-              "AI providers are not configured. Local reading and live captions remain available.",
+              "Add your own API key and model on the account screen, or use the fixed demo samples. Local Reader remains available.",
           },
           503,
         );
       return reply(
         await route(
-          JSON.parse(env.PROVIDERS),
+          parsed.data.providers!,
           parsed.data,
           monitoredFetch(env.STATE),
         ),

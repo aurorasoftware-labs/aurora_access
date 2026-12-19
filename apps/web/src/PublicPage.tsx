@@ -72,11 +72,11 @@ const pages: Record<string, { title: string; sections: [string, string][] }> = {
       ],
       [
         "AI requests",
-        "After explicit consent, content is sent through the API to configured Groq, OpenRouter or Gemini services. Their retention and processing terms apply. Aurora does not promise zero third-party retention.",
+        "Personal AI content uses your own session-provided provider keys. The login-screen demo uses only owner-configured keys for fixed synthetic samples. After explicit consent, content is sent through the API to the selected Groq, OpenRouter or Gemini service. Their retention and processing terms apply. Aurora does not promise zero third-party retention.",
       ],
       [
         "Storage and deletion",
-        "Direct requests use memory. Optional queued media and results expire after 30 minutes; provider requests already started may continue after cancellation. Preferences are stored locally. Optional reading resume stores that document on the device. Signed-in saved text and metadata history remain until deleted.",
+        "Direct requests use memory. Optional queued media requires separate consent to temporarily store an encrypted transcription credential. Media and credentials expire after 30 minutes, and credentials are removed from job records on completion/cancellation; results expire 30 minutes after completion; provider requests already started may continue after cancellation. Preferences are stored locally. Optional reading resume stores that document on the device. Signed-in saved text and metadata history remain until deleted.",
       ],
       [
         "Feedback and accounts",

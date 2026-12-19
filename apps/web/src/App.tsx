@@ -1,3 +1,8 @@
+import {
+  PersonalKeys,
+  PersonalKeyHint,
+  usePersonalProviders,
+} from "./PersonalProviders";
 import PublicPage from "./PublicPage";
 import Companion from "./Companion";
 import Status from "./Status";
@@ -1425,6 +1430,7 @@ function Transform({
   status: (s: string) => void;
   transfer: (s: string, to: string) => void;
 }) {
+  const { providers } = usePersonalProviders();
   const [image, setImage] = useState("");
   const [mode, setMode] = useState("Quick description");
   const [language, setLanguage] = useState("Hindi");
@@ -1459,6 +1465,7 @@ function Transform({
           signal: abort.current.signal,
           body: JSON.stringify({
             operation,
+            providers: providers.filter((p) => p.key),
             text,
             image: kind === "vision" ? image : undefined,
             mode,
@@ -1611,6 +1618,7 @@ function Transform({
             )}
           </>
         )}
+        <PersonalKeyHint />
         <label className="consent">
           <input
             type="checkbox"
@@ -1698,6 +1706,26 @@ function Account({
         title="Your account, your choice."
         description="All essential tools are available as a guest. An account requires Firebase configuration."
       />
+      <section className="panel">
+        <h2>Explore before signing in</h2>
+        <p>
+          Try fixed synthetic examples using Aurora’s server-held demo
+          connection. No account or personal API key is needed for the demo.
+          Real AI output depends on configured demo providers.
+        </p>
+        <div className="actions">
+          <Link className="button primary" to="/demo">
+            Try demo
+          </Link>
+          <Link className="button" to="/">
+            Continue as guest
+          </Link>
+        </div>
+      </section>
+      <details className="panel">
+        <summary>Use my own API connections</summary>
+        <PersonalKeys />
+      </details>
       <section className="panel">
         {!auth ? (
           <p>

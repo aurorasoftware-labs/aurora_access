@@ -1,3 +1,4 @@
+import { PersonalKeyHint, usePersonalProviders } from "./PersonalProviders";
 import { extractAudio } from "./audio";
 import { SaveButton } from "./Library";
 import { useEffect, useState, useRef } from "react";
@@ -9,6 +10,7 @@ export default function Media({
   transfer: (text: string, to: string) => void;
   initialFile?: File | null;
 }) {
+  const { providers } = usePersonalProviders();
   const [file, setFile] = useState<File | null>(initialFile ?? null);
   const [preview, setPreview] = useState("");
   const [consent, setConsent] = useState(false);
@@ -20,6 +22,7 @@ export default function Media({
   const abort = useRef<AbortController | null>(null);
   const job = useRef<{ id: string; token: string } | null>(null);
   const [background, setBackground] = useState(false);
+  const [credentialConsent, setCredentialConsent] = useState(false);
   const timedValid =
     segments.length > 0 &&
     segments.every(
@@ -61,6 +64,17 @@ export default function Media({
         );
       data.append("file", upload);
       data.append("consent", "true");
+      const personal = providers.find(
+        (p) => p.name === "groq" && p.key && p.audioModel,
+      );
+      if (!personal)
+        throw Error(
+          "Add your Groq API key and transcription model on the account screen first.",
+        );
+      data.append("providerKey", personal.key);
+      data.append("audioModel", personal.audioModel!);
+      if (background)
+        data.append("credentialConsent", String(credentialConsent));
       const r = await fetch(
         (import.meta.env.VITE_API_URL || "") +
           (background ? "/api/jobs" : "/api/transcribe"),
@@ -128,6 +142,19 @@ export default function Media({
           />
           Use background queue (max 10 MB of audio; temporary 30 minute storage)
         </label>
+        <PersonalKeyHint />
+        {background && (
+          <label>
+            <input
+              type="checkbox"
+              checked={credentialConsent}
+              onChange={(e) => setCredentialConsent(e.target.checked)}
+            />
+            I agree to temporary encrypted storage of my transcription key for
+            this background job, for up to 30 minutes. It is removed from the
+            job after completion or cancellation.
+          </label>
+        )}
         <label>
           Select media
           <input
@@ -176,7 +203,9 @@ export default function Media({
         <div className="actions">
           <button
             className="primary"
-            disabled={!file || !consent || busy}
+            disabled={
+              !file || !consent || busy || (background && !credentialConsent)
+            }
             onClick={run}
           >
             Transcribe media
