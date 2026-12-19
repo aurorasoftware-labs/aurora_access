@@ -77,3 +77,14 @@ Real ChatGPT-browser verification confirmed the sign-in screen's Try demo / Cont
 ## Preconfigured model defaults
 
 Owner demo setup now needs only GROQ_API_KEY, OPENROUTER_API_KEY and GEMINI_API_KEY secrets. Text/vision defaults and whisper-large-v3-turbo transcription are configured in packages/shared/provider-defaults.ts, shared by the Worker and personal-key form. Owner JSON configuration remains backward-compatible; individual key secrets take precedence. Defaults were checked against current official documentation, and the OpenRouter public catalogue confirmed the selected Scout model's image/text modalities. Account-level availability is checked at runtime. No live generation is claimed without real keys.
+
+
+### Standalone login and explicit workspace entry
+
+The `/login` page (also available at `/auth/login`) uses a centered standalone card without the workspace sidebar. It supports email/password sign-in, account creation, Google sign-in, password reset, and explicit guest entry. The fixed-sample demo and public information pages remain available without entering the workspace.
+
+Workspace routes wait for Firebase authentication to resolve and redirect visitors who have neither signed in nor chosen guest access to login before rendering tool components. The requested path and query are restored after entry. Choosing guest is remembered for the tab session; signing in clears that guest choice so signing out returns to the entry screen. The account route redirects signed-out visitors to the same standalone login.
+
+This is a navigation gate for a product that deliberately supports guests; it does not replace API authorization or Firestore rules. Guest content does not sync to Firebase, personal API keys remain in memory, and existing provider consent and private-data rules still apply.
+
+Validation: TypeScript/API checks and production build passed. Live browser checks verified direct Reader-to-login redirection, guest return to Reader, account creation and reset views, and a login DOM with no workspace sidebar or horizontal overflow. No real credentials were entered in those UI checks.

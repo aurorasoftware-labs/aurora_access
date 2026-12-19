@@ -1,4 +1,161 @@
 @import "tailwindcss";
+.auth-screen {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+}
+.auth-card {
+  width: 100%;
+  max-width: 450px;
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px #10213f18;
+}
+.auth-brand {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-bottom: 30px;
+}
+.auth-brand img {
+  width: 46px;
+  height: 46px;
+}
+.auth-brand h1 {
+  font-size: 23px;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: -0.5px;
+}
+.auth-brand p,
+.auth-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0;
+}
+.auth-card form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.auth-card label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.auth-card form input[type="email"],
+.auth-card form input[type="password"] {
+  margin: 0;
+  width: 100%;
+  padding: 12px;
+  min-height: 48px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--ink);
+}
+.auth-password-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  gap: 8px;
+}
+.auth-card .auth-link {
+  border: 0;
+  background: transparent;
+  color: #235bb0;
+  padding: 4px 0;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.auth-card .auth-submit {
+  width: 100%;
+  margin-top: 10px;
+  background: #192d50;
+  color: white;
+  border-radius: 12px;
+  min-height: 48px;
+  font-size: 16px;
+}
+.auth-divider {
+  border-top: 1px solid var(--border);
+  margin-top: 24px;
+  padding-top: 18px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+.auth-google {
+  width: 100%;
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.auth-note {
+  text-align: center;
+  line-height: 1.7;
+  margin-top: 12px;
+}
+.auth-switch {
+  text-align: center;
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.auth-card .auth-guest {
+  display: flex;
+  margin: 0 auto;
+}
+.auth-guest-note {
+  font-size: 12px;
+  line-height: 1.7;
+  border-radius: 10px;
+  background: #fff9e9;
+  color: #80420b;
+  padding: 12px;
+  margin: 4px 0 12px;
+}
+.auth-demo {
+  display: block;
+  text-align: center;
+  color: #235bb0;
+  font-size: 14px;
+  padding: 10px;
+}
+.auth-footer {
+  padding: 12px 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 12px;
+}
+.auth-footer a {
+  padding: 8px 0;
+}
+.auth-message {
+  border-left: 3px solid var(--accent);
+  padding: 10px;
+  font-size: 14px;
+}
+@media (max-width: 480px) {
+  .auth-screen {
+    padding: 20px 12px;
+  }
+  .auth-card {
+    padding: 24px 20px;
+  }
+}
 :root {
   font-family: Inter, "Segoe UI", Arial, sans-serif;
   color: #10213f;
