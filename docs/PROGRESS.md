@@ -11,10 +11,11 @@
 - [x] Public pages, onboarding, synthetic speech/video demos and PWA assets.
 - [x] Supported-public-URL reader/audit with constrained fetching.
 - [x] Selected actual axe, keyboard and mobile-width checks; actual local navigation timings recorded.
-- [x] API/Firestore/Cloudflare service integration and draft PR #1.
+- [x] API/Firestore/Cloudflare service integration and follow-up draft PR #2.
 - [ ] Provider secrets and live AI/caption/queue/screen permission acceptance.
 - [ ] Owner admin claim and complete administrative user-count/billing/queue integration.
 - [ ] Broader device/screen-reader/offline/production performance review; native signing/distribution.
 - [ ] Production merge/release after review.
 
 Use IMPLEMENTATION.md and API-KEYS.md for exact evidence and blockers. No blanket completion or production-readiness claim is made.
+

@@ -4,9 +4,9 @@ This is the authoritative status of Aurora Access; it supersedes earlier foundat
 
 ## Repository and deployment
 
-Repository: aurorasoftware-labs/aurora_access. Branch: codex/aurora-access. Draft PR: https://github.com/aurorasoftware-labs/aurora_access/pull/1. Existing Cloudflare Pages project aurora-access is linked to this repository. The aurora-access-api Worker, API service bindings, state namespace and media queue/consumer are deployed. Firebase project asl-aurora-access has a STANDARD Firestore database in asia-south1 and deployed prototype ownership/validation rules. Auth provider configuration deployment reported success.
+Repository: aurorasoftware-labs/aurora_access. Branch: codex/aurora-access. Current draft PR: https://github.com/aurorasoftware-labs/aurora_access/pull/2 (PR #1 was merged externally before this batch). Existing Cloudflare Pages project aurora-access is linked to this repository. The aurora-access-api Worker, API service bindings, state namespace and media queue/consumer are deployed. Firebase project asl-aurora-access has a STANDARD Firestore database in asia-south1 and deployed prototype ownership/validation rules. Auth provider configuration deployment reported success.
 
-No production merge has been performed. Branch previews are public. API credentials are not present in source or the deployed Worker's secret list as last inspected.
+No production merge of this follow-up batch has been performed by the assistant. Branch previews are public. API credentials are not present in source or the deployed Worker's secret list as last inspected.
 
 ## Implemented functionality
 
@@ -49,3 +49,10 @@ Live checks using actual services/Computer Use (not mocked AI results):
 5. Review draft privacy/terms and the final product scope before merging/releasing. Remaining advanced integration work includes complete admin user-count/billing/queue telemetry; no data or scores have been invented to fill it.
 
 No production readiness, complete WCAG compliance, universal app support or completion of the entire master specification is claimed.
+
+## Published completion batch
+
+The original PR #1 was merged externally at b1c0b71. New work is reviewed in draft PR #2: https://github.com/aurorasoftware-labs/aurora_access/pull/2. The follow-up commit is 13967d15e4c9b544cb0f5ba3e58fa440350b3c6e.
+
+Cloudflare reported successful deployment of https://0c7a73e7.aurora-access.pages.dev with stable branch alias https://codex-aurora-access.aurora-access.pages.dev. GitHub Actions Build run 50451235780 reported success for that commit. The deployed Worker secret-name list remained empty after the API update. No AI result is claimed.
+
