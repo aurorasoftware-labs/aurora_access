@@ -1,64 +1,39 @@
-# API key setup: owner demo versus personal use
+# Add only your API keys
 
-## Your owner-funded demo keys — Cloudflare
+Models are already preconfigured in Aurora Access. You do not need to enter model IDs or a PROVIDERS JSON value for the standard setup.
 
-1. Open https://dash.cloudflare.com and select the correct account.
-2. Go to **Workers & Pages → aurora-access-api → Settings → Variables and Secrets → Add**.
-3. Select **Secret**, enter the name and value below, and select **Deploy** to apply it.
+Cloudflare → Workers & Pages → **aurora-access-api** → Settings → Variables and Secrets → Add → **Secret**.
 
-Add:
+| Secret name | Value you supply |
+|---|---|
+| GROQ_API_KEY | Your Groq key |
+| OPENROUTER_API_KEY | Your OpenRouter key |
+| GEMINI_API_KEY | Your Gemini key |
 
-- **PROVIDERS** — JSON array for the fixed-sample demo, in fallback order. Each entry contains name (groq/openrouter/gemini), key, textModel and optional visionModel. Use verified current model IDs.
-- **GROQ_API_KEY** — your Groq key for the synthetic speech demo.
-- **GROQ_AUDIO_MODEL** — your verified current transcription model supporting verbose_json segments.
+Select **Deploy** after adding them. Use the API Worker, not Pages frontend/VITE variables. The same GROQ_API_KEY is automatically reused for the demo's speech transcription.
 
-Example structure — replace placeholders, and omit providers/capabilities you have not configured:
+## Preconfigured models
 
-```json
-[
-  {
-    "name": "groq",
-    "key": "YOUR_GROQ_KEY",
-    "textModel": "VERIFIED_TEXT_MODEL",
-    "visionModel": "VERIFIED_IMAGE_MODEL"
-  },
-  {
-    "name": "openrouter",
-    "key": "YOUR_OPENROUTER_KEY",
-    "textModel": "VERIFIED_TEXT_MODEL",
-    "visionModel": "VERIFIED_IMAGE_MODEL"
-  },
-  {
-    "name": "gemini",
-    "key": "YOUR_GEMINI_KEY",
-    "textModel": "VERIFIED_TEXT_MODEL",
-    "visionModel": "VERIFIED_IMAGE_MODEL"
-  }
-]
-```
+Verified against official documentation/catalogue on 2026-12-19:
 
-Set these on the **API Worker**, not Cloudflare Pages VITE build variables. Do not paste real keys into GitHub, source files, issues, PR comments or chat. Firebase's public web configuration is separate.
+| Provider | Text | Vision |
+|---|---|---|
+| Groq | openai/gpt-oss-20b | qwen/qwen3.8-27b |
+| OpenRouter | meta-llama/llama-4-scout | meta-llama/llama-4-scout |
+| Gemini | gemini-3.8-flash | gemini-3.8-flash |
 
-The Worker also has an automatically generated **JOB_CREDENTIAL_KEY** secret for temporary encryption of opted-in personal background-job credentials. This is not an AI provider key. Preserve it when deploying; do not rotate it while jobs are pending.
+Groq transcription: whisper-large-v3-turbo.
 
-Official dashboard instructions: https://developers.cloudflare.com/workers/configuration/secrets/
+References: https://console.groq.com/docs/models, https://console.groq.com/docs/vision, https://console.groq.com/docs/speech-to-text, https://openrouter.ai/meta-llama/llama-4-scout, https://aistudio.google.com/docs/models/gemini-3.8-flash. OpenRouter's public models API confirmed the selected ID and text/image input modalities. Runtime checks still verify model availability using the configured account; account permissions and provider changes may cause an accessible error/fallback. Successful generation has not yet been verified without keys.
 
-## Personal users — in the application
+## Personal users
 
-Open **Guest workspace / Account → Use my own API connections**. Expand the relevant provider, enter its key and current text/image model IDs, and enter the Groq transcription model if using uploaded audio.
+Account → Use my own API connections. Model fields are prefilled; users only enter their own key. Advanced model overrides remain possible. Personal keys stay in tab memory and normal requests never fall back to your owner-funded credentials. Background jobs require separate consent for temporary encrypted credential storage.
 
-- No account is required for session key entry.
-- Personal keys are kept only in React memory and clear on reload or Clear my keys.
-- Explicitly requested processing sends them over HTTPS through Aurora's API to that provider. They are not saved in Firestore or browser storage.
-- Background media separately requires consent to temporary encrypted credential storage. The job record removes the credential on completion/cancellation; queued credentials expire after 30 minutes. Provider requests already started may continue after cancellation. Direct processing does not store keys.
-- Users' normal image/text/screen/media requests never fall back to your owner-funded keys.
+## Owner-funded login demo
 
-## Login-screen demo
+Account → Try demo processes only fixed synthetic examples using your Worker secrets. No account or personal key is needed. It rejects arbitrary content and has a separate demo rate limiter. Missing/failed provider configuration is reported honestly; no successful AI output is simulated.
 
-The Account screen has **Try demo** and **Continue as guest** controls. Try demo opens fixed synthetic examples for image description, simplification, summary, Hindi translation and speech transcription using your server-held demo keys. It does not use a visitor's personal key.
+## Existing setup compatibility
 
-The demo endpoint rejects arbitrary user content and has a separate three-request-per-minute per-IP/location limit. Results are generated live; no AI success is simulated. If your secrets are missing or fail, the actual accessible error is shown and local Reader/OCR/audit demos remain available.
-
-## CLI alternative for owner secrets
-
-Authenticate Wrangler, set the relevant provider API_KEY and TEXT_MODEL/VISION_MODEL process environment variables plus GROQ_AUDIO_MODEL, then run `node scripts/configure-providers.mjs`. The helper validates catalogue IDs and installs secrets without printing values. Verify Groq/Gemini image modality against current provider documentation as well.
+An older PROVIDERS JSON secret and explicit model overrides remain supported. Individual API-key secrets take precedence for their provider. New setups should use only the three key names above. Leave the automatically configured JOB_CREDENTIAL_KEY unchanged while jobs are pending. Do not expose keys in source files, VITE variables, GitHub, PR comments or chat.

@@ -1,3 +1,7 @@
+import {
+  providerDefaults,
+  audioDefault,
+} from "../../../packages/shared/provider-defaults";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 export type PersonalProvider = {
@@ -29,7 +33,12 @@ export function PersonalKeys() {
     field: keyof PersonalProvider,
     value: string,
   ) {
-    const next = providers.find((p) => p.name === name) || { name, key: "" };
+    const next = providers.find((p) => p.name === name) || {
+      name,
+      key: "",
+      ...providerDefaults[name],
+      ...(name === "groq" ? { audioModel: audioDefault } : {}),
+    };
     setProviders([
       ...providers.filter((p) => p.name !== name),
       { ...next, [field]: value },
@@ -39,13 +48,18 @@ export function PersonalKeys() {
     <section className="panel">
       <h2>Your AI connections</h2>
       <p>
-        Use your own provider keys for personal content. Keys stay in this tab’s
-        memory and clear on reload. Requests send them over HTTPS to Aurora’s
-        API and the selected provider. They are not saved to your account or
-        browser storage.
+        Models are preconfigured; enter your API keys to use personal content.
+        Keys stay in this tab’s memory and clear on reload. Requests send them
+        over HTTPS to Aurora’s API and the selected provider. They are not saved
+        to your account or browser storage.
       </p>
       {(["groq", "openrouter", "gemini"] as const).map((name) => {
-        const p = providers.find((v) => v.name === name);
+        const p = providers.find((v) => v.name === name) || {
+          name,
+          key: "",
+          ...providerDefaults[name],
+          ...(name === "groq" ? { audioModel: audioDefault } : {}),
+        };
         return (
           <details key={name}>
             <summary>
