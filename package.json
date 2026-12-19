@@ -1,0 +1,41 @@
+{
+  "name": "aurora-access",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc -b && tsc -p tsconfig.api.json && vite build",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "api": "wrangler dev --var ALLOWED_ORIGIN:http://127.0.0.1:5173",
+    "check": "npm run typecheck && npm test && npm run build",
+    "typecheck:api": "tsc -p tsconfig.api.json",
+    "format": "prettier --write \"apps/**/*.{ts,tsx,css}\" \"packages/**/*.ts\" \"docs/**/*.md\" \"*.{json,md,ts}\""
+  },
+  "dependencies": {
+    "firebase": "^13.5.1",
+    "lucide-react": "^0.468.0",
+    "mammoth": "^1.9.0",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.0.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@cloudflare/workers-types": "^4.0.0",
+    "@playwright/test": "^1.58.0",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.0.0",
+    "typescript": "~5.9.0",
+    "vite": "^7.0.0",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.0.0"
+  }
+}

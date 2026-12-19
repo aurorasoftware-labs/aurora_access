@@ -1,0 +1,164 @@
+import { useEffect, useState, useRef } from "react";
+import { subtitles, type Segment } from "../../../packages/shared";
+export default function Media() {
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [segments, setSegments] = useState<Segment[]>([]);
+  const [text, setText] = useState("");
+  const [time, setTime] = useState(0);
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  useEffect(() => () => abort.current?.abort(), []);
+  function save(value: string, extension: string) {
+    const u = URL.createObjectURL(new Blob([value], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = u;
+    a.download = "aurora-transcript." + extension;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(u), 1000);
+  }
+  async function run() {
+    if (!file) return;
+    abort.current = new AbortController();
+    setBusy(true);
+    setStatus("Uploading and transcribing…");
+    try {
+      const data = new FormData();
+      data.append("file", file);
+      data.append("consent", "true");
+      const r = await fetch(
+        (import.meta.env.VITE_API_URL || "") + "/api/transcribe",
+        { method: "POST", body: data, signal: abort.current.signal },
+      );
+      const output = await r.json();
+      if (!r.ok) throw Error(output.error);
+      setText(output.text);
+      setSegments(output.segments);
+      setStatus("AI-generated transcript ready. Review for errors.");
+    } catch (e) {
+      setStatus(
+        (e as Error).name === "AbortError"
+          ? "Cancelled."
+          : (e as Error).message,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <div className="page-title">
+        <div>
+          <div className="eyebrow">AURORA MEDIA</div>
+          <h1>Make your media understandable.</h1>
+          <p>Upload MP3, WAV, M4A, WebM or MP4 · max 20 MB · max 10 minutes.</p>
+        </div>
+      </div>
+      <section className="panel">
+        <p>
+          No files are stored by Aurora. Audio/video is sent to Groq for
+          transcription after consent. Its retention terms apply. Video formats
+          must contain a supported audio track.
+        </p>
+        <label>
+          Select media
+          <input
+            type="file"
+            accept=".mp3,.wav,.m4a,.webm,.mp4"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              if (f.size > 20 * 1024 * 1024) {
+                setStatus("Choose a file smaller than 20 MB.");
+                return;
+              }
+              setFile(f);
+              setText("");
+              setSegments([]);
+            }}
+          />
+        </label>
+        {preview && (
+          <video
+            style={{ width: "100%", maxHeight: 350 }}
+            controls
+            src={preview}
+            onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+            onLoadedMetadata={(e) => {
+              if (e.currentTarget.duration > 600) {
+                setStatus("Media exceeds the 10 minute limit.");
+                setFile(null);
+              }
+            }}
+          />
+        )}
+        <p className="caption-display" aria-live="off">
+          {segments.find((s) => time >= s.start && time <= s.end)?.text ||
+            "Timestamped caption preview"}
+        </p>
+        <label>
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+          />{" "}
+          I have permission to process this media and agree to external provider
+          processing.
+        </label>
+        <div className="actions">
+          <button
+            className="primary"
+            disabled={!file || !consent || busy}
+            onClick={run}
+          >
+            Transcribe media
+          </button>
+          {busy && (
+            <button onClick={() => abort.current?.abort()}>Cancel</button>
+          )}
+        </div>
+        <p role="status">{status}</p>
+        {text && (
+          <>
+            <label>
+              Edit transcript
+              <textarea
+                value={text}
+                onChange={(e) => {
+                  setText(e.target.value);
+                  setSegments([]);
+                }}
+              />
+            </label>
+            <p className="muted">
+              Editing clears timed exports to prevent mismatched captions.
+            </p>
+            <div className="actions">
+              <button onClick={() => save(text, "txt")}>Download TXT</button>
+              <button
+                disabled={!segments.length}
+                onClick={() => save(subtitles(segments), "srt")}
+              >
+                Download SRT
+              </button>
+              <button
+                disabled={!segments.length}
+                onClick={() => save(subtitles(segments, true), "vtt")}
+              >
+                Download VTT
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </>
+  );
+}

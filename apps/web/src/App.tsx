@@ -1,0 +1,1657 @@
+import { lazy, Suspense } from "react";
+const Media = lazy(() => import("./Media"));
+const Audit = lazy(() => import("./Audit"));
+const WebReader = lazy(() => import("./WebReader"));
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  NavLink,
+  Routes,
+  Route,
+  useLocation,
+  useNavigate,
+  Link,
+} from "react-router-dom";
+import {
+  LayoutDashboard,
+  Eye,
+  BookOpen,
+  Mic,
+  Languages,
+  Sparkles,
+  Settings,
+  ArrowUpRight,
+  ArrowRight,
+  ShieldCheck,
+  Volume2,
+  FileText,
+  GraduationCap,
+  Sun,
+  Menu,
+  Download,
+  Copy,
+  Play,
+  Pause,
+  Square,
+  Upload,
+  Check,
+  Headphones,
+} from "lucide-react";
+import {
+  defaults,
+  preferences,
+  validateFile,
+  subtitles,
+  type Segment,
+} from "../../../packages/shared";
+import { auth } from "./auth";
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  signInWithPopup,
+  GoogleAuthProvider,
+  signOut,
+  deleteUser,
+  type User,
+} from "firebase/auth";
+const tools = [
+  {
+    id: "vision",
+    name: "Aurora Vision",
+    desc: "Turn images into understanding.",
+    icon: Eye,
+    color: "teal",
+    tag: "IMAGE TO TEXT",
+  },
+  {
+    id: "reader",
+    name: "Aurora Reader",
+    desc: "Give your words a voice.",
+    icon: BookOpen,
+    color: "coral",
+    tag: "TEXT TO SPEECH",
+  },
+  {
+    id: "captions",
+    name: "Aurora Captions",
+    desc: "Make every conversation visible.",
+    icon: Mic,
+    color: "amber",
+    tag: "SPEECH TO TEXT",
+  },
+  {
+    id: "simplify",
+    name: "Aurora Simplify",
+    desc: "Big ideas. Clearer words.",
+    icon: Sparkles,
+    color: "purple",
+    tag: "UNDERSTAND MORE",
+  },
+  {
+    id: "translate",
+    name: "Aurora Translate",
+    desc: "Let language open doors.",
+    icon: Languages,
+    color: "blue",
+    tag: "CONNECT ACROSS LANGUAGES",
+  },
+];
+const languages = [
+  "English",
+  "Hindi",
+  "Marathi",
+  "Gujarati",
+  "Tamil",
+  "Telugu",
+  "Bengali",
+];
+const sample =
+  "Photosynthesis is the process by which plants convert light energy into chemical energy. Chlorophyll in the leaves absorbs sunlight. Using water and carbon dioxide, plants produce glucose and release oxygen. This process supports most life on Earth.";
+function download(text: string, name: string) {
+  const url = URL.createObjectURL(
+    new Blob([text], { type: "text/plain;charset=utf-8" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+export default function App() {
+  const [prefs, setPrefs] = useState(() => {
+    try {
+      return preferences(
+        JSON.parse(localStorage.getItem("aurora.preferences") || "null"),
+      );
+    } catch {
+      return defaults;
+    }
+  });
+  const [text, setText] = useState("");
+  const [original, setOriginal] = useState("");
+  const [result, setResult] = useState("");
+  const [status, setStatus] = useState("");
+  const [online, setOnline] = useState(navigator.onLine);
+  const [menu, setMenu] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    try {
+      localStorage.setItem("aurora.preferences", JSON.stringify(prefs));
+    } catch {
+      setStatus("Preferences could not be saved on this device.");
+    }
+    document.documentElement.dataset.theme = prefs.theme;
+  }, [prefs]);
+  useEffect(() => {
+    if (auth) return onAuthStateChanged(auth, setUser);
+  }, []);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+      window.speechSynthesis?.cancel();
+    };
+  }, []);
+  useEffect(() => {
+    document.title = `${tools.find((t) => location.pathname.includes(t.id))?.name ?? "Workspace"} · Aurora Access`;
+    setMenu(false);
+    main.current?.focus();
+  }, [location.pathname]);
+  function transfer(value: string, to: string) {
+    setText(value);
+    setResult("");
+    navigate("/" + to);
+  }
+  const style = {
+    "--base-size": prefs.size + "px",
+    "--leading": prefs.spacing,
+    "--letters": prefs.letters + "px",
+  } as CSSProperties;
+  return (
+    <div
+      className={`app ${prefs.motion ? "" : "reduced-motion"} ${prefs.large ? "large-targets" : ""}`}
+      style={style}
+    >
+      <a className="skip" href="#main">
+        Skip to content
+      </a>
+      <aside className={menu ? "sidebar open" : "sidebar"}>
+        <Link className="brand" to="/">
+          <img src="/icon.svg" alt="" />
+          <span>
+            Aurora<span className="brand-light">Access</span>
+            <small>BY AURORA SOFTWARE LABS</small>
+          </span>
+        </Link>
+        <div className="nav-caption">YOUR WORKSPACE</div>
+        <nav aria-label="Main navigation">
+          <NavLink to="/" end>
+            <LayoutDashboard size={19} />
+            Overview
+          </NavLink>
+          {tools.map((t) => (
+            <NavLink key={t.id} to={"/" + t.id}>
+              <t.icon size={19} />
+              {t.name.replace("Aurora ", "")}
+            </NavLink>
+          ))}
+          <NavLink to="/web">
+            <BookOpen size={19} />
+            Web reader
+          </NavLink>
+          <NavLink to="/audit">
+            <ShieldCheck size={19} />
+            Accessibility audit
+          </NavLink>
+          <NavLink to="/media">
+            <FileText size={19} />
+            Media
+          </NavLink>
+          <NavLink to="/classroom">
+            <GraduationCap size={19} />
+            Classroom<span className="new">FOCUS</span>
+          </NavLink>
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="privacy-mini">
+            <ShieldCheck size={20} />
+            <strong>Designed around you.</strong>
+            <p>Your content stays in your control. No account needed.</p>
+          </div>
+          <NavLink to="/settings">
+            <Settings size={18} />
+            Accessibility settings
+          </NavLink>
+          <NavLink to="/help">
+            <Headphones size={18} />
+            Help & information
+          </NavLink>
+          <div className="lab-credit">
+            AURORA SOFTWARE LABS
+            <br />
+            <span>A digital world without barriers.</span>
+          </div>
+        </div>
+      </aside>
+      <div className="shell">
+        <header className="topbar">
+          <button
+            className="mobile-menu icon-button"
+            onClick={() => setMenu(!menu)}
+            aria-label="Toggle navigation"
+            aria-expanded={menu}
+          >
+            <Menu />
+          </button>
+          <div className="breadcrumb">
+            Workspace <span>/</span>{" "}
+            <strong>
+              {location.pathname === "/"
+                ? "Overview"
+                : location.pathname.slice(1)}
+            </strong>
+          </div>
+          <div className="top-actions">
+            <VoiceControl
+              navigate={navigate}
+              prefs={prefs}
+              setPrefs={setPrefs}
+              status={setStatus}
+            />
+            <span className="connection">
+              <i /> {online ? "You’re connected" : "You’re offline"}
+            </span>
+            <button
+              className="icon-button"
+              aria-label="Toggle dark mode"
+              onClick={() =>
+                setPrefs({
+                  ...prefs,
+                  theme: prefs.theme === "dark" ? "light" : "dark",
+                })
+              }
+            >
+              <Sun size={19} />
+            </button>
+            <Link className="profile" to="/account">
+              <span>{user ? "A" : "G"}</span>
+              {user ? "My account" : "Guest workspace"}
+            </Link>
+          </div>
+        </header>
+        <main id="main" ref={main} tabIndex={-1}>
+          <div role="status" className={status ? "notice" : "sr-only"}>
+            {status}
+          </div>
+          {!online && (
+            <p className="notice">
+              Offline: local reading and preferences work. AI processing needs a
+              connection.
+            </p>
+          )}
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <>
+                  <div className="eyebrow">ACCESSIBILITY, MADE PERSONAL</div>
+                  <div className="page-title">
+                    <div>
+                      <h1>Your world. More accessible.</h1>
+                      <p>
+                        Read, listen and understand. In the way that works for
+                        you.
+                      </p>
+                    </div>
+                    <span className="date-label">
+                      YOUR EVERYDAY ACCESSIBILITY COMPANION
+                    </span>
+                  </div>
+                  <section className="hero">
+                    <div className="hero-copy">
+                      <span className="hero-label">
+                        <span /> EVERY ABILITY. EVERY POSSIBILITY.
+                      </span>
+                      <h2>
+                        A little support.
+                        <br />A world of possibilities.
+                      </h2>
+                      <p>
+                        Turn images into words, text into speech, and
+                        conversations into captions. Your tools, together in one
+                        calm space.
+                      </p>
+                      <Link className="button light" to="/reader">
+                        Start with the Reader <ArrowRight size={17} />
+                      </Link>
+                      <span className="hero-note">
+                        <ShieldCheck size={14} /> Free to explore. No account
+                        required.
+                      </span>
+                    </div>
+                    <div className="hero-art" aria-hidden="true">
+                      <div className="orbit orbit-one" />
+                      <div className="orbit orbit-two" />
+                      <div className="art-card card-sound">
+                        <Volume2 />
+                        <div className="wave">▂ ▅ ▃ ▇ ▄ ▆ ▂ ▅ ▃</div>
+                      </div>
+                      <div className="art-main">
+                        <img src="/icon.svg" alt="" />
+                        <span>Access for everyone.</span>
+                        <div className="art-line" />
+                        <div className="art-line short" />
+                      </div>
+                      <div className="art-card card-caption">
+                        <span className="cc">CC</span>Every word matters.
+                      </div>
+                      <div className="art-dot" />
+                    </div>
+                  </section>
+                  <section aria-labelledby="tools-heading">
+                    <div className="section-heading">
+                      <h2 id="tools-heading">What would you like to do?</h2>
+                      <span>Small tools. Meaningful possibilities.</span>
+                    </div>
+                    <div className="tool-grid">
+                      {tools.map((t) => (
+                        <Link
+                          to={"/" + t.id}
+                          className={"tool-card " + t.color}
+                          key={t.id}
+                        >
+                          <div className="card-top">
+                            <span className="tool-icon">
+                              <t.icon size={24} />
+                            </span>
+                            <ArrowUpRight size={18} />
+                          </div>
+                          <span className="tool-tag">{t.tag}</span>
+                          <h3>{t.name}</h3>
+                          <p>{t.desc}</p>
+                          <span className="card-link">
+                            Open tool <ArrowRight size={15} />
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  </section>
+                  <div className="bottom-grid">
+                    <section className="classroom-card">
+                      <span className="classroom-icon">
+                        <GraduationCap size={28} />
+                      </span>
+                      <div>
+                        <span className="eyebrow">A SPACE FOR LEARNING</span>
+                        <h2>Bring everyone into the classroom.</h2>
+                        <p>
+                          Read lesson notes, follow live captions and make
+                          complex ideas clearer.
+                        </p>
+                        <Link to="/classroom">
+                          Explore classroom mode <ArrowRight size={15} />
+                        </Link>
+                      </div>
+                    </section>
+                    <section className="preferences-card">
+                      <Settings size={23} />
+                      <h2>Make yourself comfortable.</h2>
+                      <p>
+                        Adjust text, contrast and reading preferences to make
+                        this space yours.
+                      </p>
+                      <Link to="/settings">
+                        Personalise your workspace <ArrowRight size={15} />
+                      </Link>
+                    </section>
+                  </div>
+                  <div className="trust-row">
+                    <span>
+                      <ShieldCheck size={17} /> Privacy comes first
+                    </span>
+                    <span>
+                      <Check size={17} /> Keyboard friendly
+                    </span>
+                    <span>
+                      <Languages size={17} /> Built for many languages
+                    </span>
+                    <Link to="/help">
+                      About Aurora Access <ArrowUpRight size={14} />
+                    </Link>
+                  </div>
+                </>
+              }
+            />
+            <Route
+              path="/web"
+              element={
+                <Suspense fallback={<p role="status">Loading web reader…</p>}>
+                  <WebReader transfer={transfer} />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/audit"
+              element={
+                <Suspense fallback={<p role="status">Loading audit tools…</p>}>
+                  <Audit />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/media"
+              element={
+                <Suspense fallback={<p role="status">Loading media tools…</p>}>
+                  <Media />
+                </Suspense>
+              }
+            />
+            <Route
+              path="/reader"
+              element={
+                <Reader
+                  text={text}
+                  setText={setText}
+                  prefs={prefs}
+                  status={setStatus}
+                  transfer={transfer}
+                />
+              }
+            />
+            <Route
+              path="/captions"
+              element={
+                <Captions
+                  prefs={prefs}
+                  status={setStatus}
+                  transfer={transfer}
+                />
+              }
+            />
+            {["vision", "simplify", "translate"].map((kind) => (
+              <Route
+                key={kind}
+                path={"/" + kind}
+                element={
+                  <Transform
+                    kind={kind}
+                    text={text}
+                    setText={setText}
+                    original={original}
+                    setOriginal={setOriginal}
+                    result={result}
+                    setResult={setResult}
+                    status={setStatus}
+                    transfer={transfer}
+                  />
+                }
+              />
+            ))}
+            <Route
+              path="/settings"
+              element={
+                <>
+                  <PageTitle
+                    title="A space that works for you"
+                    description="Choose what feels comfortable. Preferences are saved on this device."
+                  />
+                  <section className="panel settings-grid">
+                    <label>
+                      Appearance
+                      <select
+                        value={prefs.theme}
+                        onChange={(e) =>
+                          setPrefs({ ...prefs, theme: e.target.value })
+                        }
+                      >
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                        <option value="contrast">High contrast</option>
+                      </select>
+                    </label>
+                    {(
+                      [
+                        ["size", "Text size", 14, 28, 1],
+                        ["spacing", "Line spacing", 1.4, 2.5, 0.05],
+                        ["letters", "Letter spacing", 0, 3, 0.1],
+                        ["rate", "Default speech speed", 0.5, 2, 0.1],
+                        ["captionSize", "Caption text size", 20, 60, 2],
+                      ] as const
+                    ).map(([key, label, min, max, step]) => (
+                      <label key={key}>
+                        {label}: {prefs[key]}
+                        <input
+                          type="range"
+                          min={min}
+                          max={max}
+                          step={step}
+                          value={prefs[key]}
+                          onChange={(e) =>
+                            setPrefs({ ...prefs, [key]: +e.target.value })
+                          }
+                        />
+                      </label>
+                    ))}
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={!prefs.motion}
+                        onChange={(e) =>
+                          setPrefs({ ...prefs, motion: !e.target.checked })
+                        }
+                      />{" "}
+                      Reduce motion
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={prefs.large}
+                        onChange={(e) =>
+                          setPrefs({ ...prefs, large: e.target.checked })
+                        }
+                      />{" "}
+                      Larger interaction targets
+                    </label>
+                    <button onClick={() => setPrefs({ ...defaults })}>
+                      Reset preferences
+                    </button>
+                  </section>
+                </>
+              }
+            />
+            <Route
+              path="/classroom"
+              element={
+                <>
+                  <PageTitle
+                    title="Everyone belongs in the lesson."
+                    description="A focused workspace for accessible learning. The sample notes below are synthetic educational content."
+                  />
+                  <div className="panel">
+                    <h2>Explore photosynthesis</h2>
+                    <p>{sample}</p>
+                    <div className="actions">
+                      <button onClick={() => transfer(sample, "reader")}>
+                        Read lesson aloud
+                      </button>
+                      <button onClick={() => transfer(sample, "simplify")}>
+                        Simplify lesson
+                      </button>
+                      <button onClick={() => transfer(sample, "translate")}>
+                        Translate lesson
+                      </button>
+                      <Link className="button" to="/captions">
+                        Open live lecture captions
+                      </Link>
+                    </div>
+                  </div>
+                </>
+              }
+            />
+            <Route
+              path="/account"
+              element={<Account user={user} status={setStatus} />}
+            />
+            <Route
+              path="/help"
+              element={
+                <>
+                  <PageTitle
+                    title="Here to help you access more."
+                    description="Aurora Access · Aurora Software Labs · TC3 — Accessible Everything"
+                  />
+                  <section className="panel prose">
+                    <h2>How it works</h2>
+                    <p>
+                      Start as a guest. Choose Reader for local text and
+                      document speech, Captions for supported browser speech
+                      recognition, or an AI tool for image descriptions,
+                      simplified text and translation.
+                    </p>
+                    <h2>Privacy & retention</h2>
+                    <p>
+                      Uploads and transformed content stay in memory and clear
+                      when this page is reloaded. Preferences alone are saved
+                      locally. AI tools send content to configured external
+                      providers only after consent; their retention terms apply.
+                      Browser speech recognition may send audio to the browser
+                      vendor. No history or advertising trackers are enabled.
+                    </p>
+                    <h2>Accessibility statement</h2>
+                    <p>
+                      We target WCAG 2.2 AA with keyboard controls, semantic
+                      structure and adjustable presentation. Full compliance has
+                      not been verified. Speech features depend on browser and
+                      installed voices.
+                    </p>
+                    <h2>Limitations & responsible use</h2>
+                    <p>
+                      AI descriptions can be wrong. Do not use them for traffic,
+                      medication, emergencies or other safety decisions.
+                      Translations and captions may contain errors. This is an
+                      assistive tool; verify important information.
+                    </p>
+                    <h2>Terms</h2>
+                    <p>
+                      Only process material you have permission to use. Obtain
+                      consent before captioning others. Service availability
+                      depends on your browser and configured providers. No
+                      accuracy or uninterrupted-service guarantee is made.
+                    </p>
+                    <h2>Feedback</h2>
+                    <p>
+                      Report issues through the project’s{" "}
+                      <a href="https://github.com/aurorasoftware-labs/aurora_access/issues">
+                        GitHub issue tracker
+                      </a>
+                      . Do not include private documents or credentials.
+                    </p>
+                  </section>
+                </>
+              }
+            />
+            <Route
+              path="*"
+              element={
+                <>
+                  <PageTitle
+                    title="Page not found"
+                    description="Choose a tool from the navigation."
+                  />
+                  <Link to="/">Return to overview</Link>
+                </>
+              }
+            />
+          </Routes>
+          <footer>
+            <span>© {new Date().getFullYear()} Aurora Software Labs</span>
+            <span>Thoughtfully built. Open to everyone.</span>
+            <Link to="/help">Privacy & accessibility</Link>
+          </footer>
+        </main>
+      </div>
+    </div>
+  );
+}
+function PageTitle({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="page-title">
+      <div>
+        <div className="eyebrow">YOUR ACCESSIBILITY WORKSPACE</div>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+    </div>
+  );
+}
+function Output({
+  text,
+  status,
+  transfer,
+}: {
+  text: string;
+  status: (s: string) => void;
+  transfer: (s: string, to: string) => void;
+}) {
+  return (
+    <section className="panel">
+      <h2>Your content</h2>
+      <p className="output">{text}</p>
+      <div className="actions">
+        <button
+          onClick={() =>
+            navigator.clipboard
+              .writeText(text)
+              .then(() => status("Copied to clipboard."))
+              .catch(() =>
+                status("Clipboard unavailable. Select and copy the content."),
+              )
+          }
+        >
+          <Copy size={16} />
+          Copy
+        </button>
+        <button onClick={() => download(text, "aurora-content.txt")}>
+          <Download size={16} />
+          Download TXT
+        </button>
+        <button onClick={() => transfer(text, "reader")}>Read aloud</button>
+        <button onClick={() => transfer(text, "simplify")}>Simplify</button>
+        <button onClick={() => transfer(text, "translate")}>Translate</button>
+      </div>
+    </section>
+  );
+}
+function Reader({
+  text,
+  setText,
+  prefs,
+  status,
+  transfer,
+}: {
+  text: string;
+  setText: (s: string) => void;
+  prefs: typeof defaults;
+  status: (s: string) => void;
+  transfer: (s: string, to: string) => void;
+}) {
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [voice, setVoice] = useState("");
+  const [rate, setRate] = useState(prefs.rate);
+  const [pitch, setPitch] = useState(1);
+  const [volume, setVolume] = useState(1);
+  const [active, setActive] = useState("");
+  useEffect(() => {
+    if (!("speechSynthesis" in window)) return;
+    const update = () => setVoices(speechSynthesis.getVoices());
+    update();
+    speechSynthesis.addEventListener("voiceschanged", update);
+    return () => {
+      window.speechSynthesis?.cancel();
+      speechSynthesis.removeEventListener("voiceschanged", update);
+    };
+  }, []);
+  async function extract(file: File) {
+    try {
+      validateFile(file, "document");
+      status("Extracting document…");
+      let content = "";
+      if (file.name.endsWith(".pdf")) {
+        const pdf = await import("pdfjs-dist");
+        pdf.GlobalWorkerOptions.workerSrc = new URL(
+          "pdfjs-dist/build/pdf.worker.min.mjs",
+          import.meta.url,
+        ).href;
+        const task = pdf.getDocument({ data: await file.arrayBuffer() });
+        const doc = await task.promise;
+        if (doc.numPages > 100)
+          throw Error("Choose a PDF with 100 pages or fewer.");
+        for (let i = 1; i <= doc.numPages; i++) {
+          const page = await doc.getPage(i);
+          const items = await page.getTextContent();
+          content +=
+            items.items
+              .map((item) => ("str" in item ? item.str : ""))
+              .join(" ") + "\n\n";
+        }
+        await task.destroy();
+        if (!content.trim())
+          throw Error(
+            "No readable text. Scanned PDFs need OCR; paste extracted text instead.",
+          );
+      } else if (file.name.endsWith(".docx")) {
+        const mammoth = await import("mammoth");
+        content = (
+          await mammoth.extractRawText({
+            arrayBuffer: await file.arrayBuffer(),
+          })
+        ).value;
+      } else if (/\.(txt|md)$/i.test(file.name)) {
+        content = await file.text();
+      } else throw Error("Use PDF, DOCX, TXT or Markdown.");
+      setText(content.slice(0, 200000));
+      status(
+        "Document extracted locally. Check reading order before playback.",
+      );
+    } catch (e) {
+      status((e as Error).message);
+    }
+  }
+  function read() {
+    if (!("speechSynthesis" in window)) {
+      status(
+        "Speech synthesis is unavailable. Export text for your device screen reader.",
+      );
+      return;
+    }
+    window.speechSynthesis?.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = rate;
+    utterance.pitch = pitch;
+    utterance.volume = volume;
+    utterance.voice = voices.find((v) => v.voiceURI === voice) ?? null;
+    utterance.onboundary = (e) =>
+      setActive(text.slice(e.charIndex, e.charIndex + 100));
+    utterance.onend = () => {
+      status("Reading finished.");
+      setActive("");
+    };
+    utterance.onerror = () =>
+      status("Playback failed. Try an installed voice.");
+    speechSynthesis.speak(utterance);
+    status("Reading aloud.");
+  }
+  return (
+    <>
+      <PageTitle
+        title="Give your words a voice."
+        description="Read text and documents aloud, at your pace. Your documents are processed on this device."
+      />
+      <section className="panel">
+        <div className="section-heading">
+          <h2>Aurora Reader</h2>
+          <button onClick={() => setText(sample)}>Try sample notes</button>
+        </div>
+        <label className="upload">
+          Open a document · PDF, DOCX, TXT, MD · max 5 MB
+          <input
+            type="file"
+            accept=".pdf,.docx,.txt,.md"
+            onChange={(e) => e.target.files?.[0] && extract(e.target.files[0])}
+          />
+        </label>
+        <label>
+          Your text
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Paste something you’d like to hear…"
+          />
+        </label>
+        <div className="settings-grid">
+          <label>
+            Voice
+            <select value={voice} onChange={(e) => setVoice(e.target.value)}>
+              <option value="">Device default</option>
+              {voices.map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {v.name} · {v.lang}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Speed {rate}×
+            <input
+              type="range"
+              min="0.5"
+              max="2"
+              step="0.1"
+              value={rate}
+              onChange={(e) => setRate(+e.target.value)}
+            />
+          </label>
+          <label>
+            Pitch {pitch}
+            <input
+              type="range"
+              min="0.5"
+              max="2"
+              step="0.1"
+              value={pitch}
+              onChange={(e) => setPitch(+e.target.value)}
+            />
+          </label>
+          <label>
+            Volume {volume}
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.1"
+              value={volume}
+              onChange={(e) => setVolume(+e.target.value)}
+            />
+          </label>
+        </div>
+        <div className="actions">
+          <button className="primary" disabled={!text.trim()} onClick={read}>
+            <Play size={16} />
+            Read aloud
+          </button>
+          <button onClick={() => window.speechSynthesis?.pause()}>
+            <Pause size={16} />
+            Pause
+          </button>
+          <button onClick={() => window.speechSynthesis?.resume()}>
+            Resume
+          </button>
+          <button
+            onClick={() => {
+              window.speechSynthesis?.cancel();
+              status("Reading stopped.");
+            }}
+          >
+            <Square size={16} />
+            Stop
+          </button>
+          <button
+            disabled={!text}
+            onClick={() => download(text, "aurora-document.txt")}
+          >
+            Export text
+          </button>
+          <button disabled={!text} onClick={() => transfer(text, "simplify")}>
+            Simplify text
+          </button>
+        </div>
+        {active && <p className="notice">Reading: {active}</p>}
+      </section>
+    </>
+  );
+}
+type Recognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onresult:
+    | ((e: {
+        resultIndex: number;
+        results: {
+          length: number;
+          [i: number]: { isFinal: boolean; 0: { transcript: string } };
+        };
+      }) => void)
+    | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+};
+function Captions({
+  prefs,
+  status,
+  transfer,
+}: {
+  prefs: typeof defaults;
+  status: (s: string) => void;
+  transfer: (s: string, to: string) => void;
+}) {
+  const recognition = useRef<Recognition | null>(null);
+  const started = useRef(0);
+  const [recording, setRecording] = useState(false);
+  const [transcript, setTranscript] = useState("");
+  const [interim, setInterim] = useState("");
+  const [segments, setSegments] = useState<Segment[]>([]);
+  const [language, setLanguage] = useState("en-IN");
+  const [size, setSize] = useState(prefs.captionSize);
+  const display = useRef<HTMLDivElement>(null);
+  useEffect(() => () => recognition.current?.abort(), []);
+  function start() {
+    const ctor =
+      (
+        window as unknown as {
+          SpeechRecognition?: new () => Recognition;
+          webkitSpeechRecognition?: new () => Recognition;
+        }
+      ).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => Recognition })
+        .webkitSpeechRecognition;
+    if (!ctor) {
+      status(
+        "Live speech recognition is unavailable in this browser. Try Chrome or Edge, or paste an existing transcript below.",
+      );
+      return;
+    }
+    const r = new ctor();
+    recognition.current = r;
+    r.lang = language;
+    r.continuous = true;
+    r.interimResults = true;
+    started.current = Date.now() - (segments.at(-1)?.end ?? 0) * 1000;
+    r.onresult = (e) => {
+      let partial = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const text = e.results[i][0].transcript;
+        if (e.results[i].isFinal) {
+          setTranscript((t) => t + (t ? " " : "") + text);
+          const end = (Date.now() - started.current) / 1000;
+          setSegments((s) => [
+            ...s,
+            {
+              start: s.length ? s[s.length - 1].end : 0,
+              end: Math.max(end, (s.at(-1)?.end ?? 0) + 0.1),
+              text,
+            },
+          ]);
+        } else partial += text;
+      }
+      setInterim(partial);
+    };
+    r.onerror = (e) => {
+      status(
+        `Captioning stopped: ${e.error}. Check microphone permissions or paste a transcript.`,
+      );
+      setRecording(false);
+    };
+    r.onend = () => {
+      setRecording(false);
+      setInterim("");
+    };
+    try {
+      r.start();
+      setRecording(true);
+      status("Microphone active. Listening for captions.");
+    } catch {
+      status("Could not start microphone. Try again.");
+    }
+  }
+  return (
+    <>
+      <PageTitle
+        title="Every word deserves to be seen."
+        description="Live captions use your browser’s speech service. Audio may be processed by its vendor. Ask others for permission before recording."
+      />
+      <section className="panel">
+        <div className="settings-grid">
+          <label>
+            Spoken language
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              disabled={recording}
+            >
+              {[
+                "en-IN",
+                "hi-IN",
+                "mr-IN",
+                "gu-IN",
+                "ta-IN",
+                "te-IN",
+                "bn-IN",
+              ].map((l) => (
+                <option key={l}>{l}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Caption size {size}px
+            <input
+              type="range"
+              min="20"
+              max="60"
+              value={size}
+              onChange={(e) => setSize(+e.target.value)}
+            />
+          </label>
+        </div>
+        <div
+          className="caption-display"
+          ref={display}
+          style={{ fontSize: size }}
+        >
+          <span className="record-indicator" role="status">
+            {recording ? "● Microphone active" : "Microphone off"}
+          </span>
+          <p>{interim || transcript || "Your words will appear here."}</p>
+        </div>
+        <div className="actions">
+          <button className="primary" disabled={recording} onClick={start}>
+            <Mic size={16} />
+            Start captions
+          </button>
+          <button
+            disabled={!recording}
+            onClick={() => {
+              recognition.current?.stop();
+              setRecording(false);
+              status("Captioning paused.");
+            }}
+          >
+            Pause / stop
+          </button>
+          <button
+            onClick={() =>
+              display.current
+                ?.requestFullscreen()
+                .catch(() => status("Fullscreen unavailable."))
+            }
+          >
+            Full screen
+          </button>
+        </div>
+        <label>
+          Edit transcript
+          <textarea
+            value={transcript}
+            onChange={(e) => {
+              setTranscript(e.target.value);
+              setSegments([]);
+            }}
+          />
+        </label>
+        <p className="muted">
+          Timestamps are approximate browser capture times. Editing clears timed
+          exports to avoid mismatched subtitles. Language availability depends
+          on your browser.
+        </p>
+        <div className="actions">
+          <button
+            disabled={!transcript}
+            onClick={() => download(transcript, "aurora-transcript.txt")}
+          >
+            Export TXT
+          </button>
+          <button
+            disabled={!segments.length}
+            onClick={() => download(subtitles(segments), "aurora-captions.srt")}
+          >
+            Export SRT
+          </button>
+          <button
+            disabled={!segments.length}
+            onClick={() =>
+              download(subtitles(segments, true), "aurora-captions.vtt")
+            }
+          >
+            Export VTT
+          </button>
+          <button
+            disabled={!transcript}
+            onClick={() => transfer(transcript, "simplify")}
+          >
+            Simplify transcript
+          </button>
+        </div>
+      </section>
+    </>
+  );
+}
+function Transform({
+  kind,
+  text,
+  setText,
+  original,
+  setOriginal,
+  result,
+  setResult,
+  status,
+  transfer,
+}: {
+  kind: string;
+  text: string;
+  setText: (s: string) => void;
+  original: string;
+  setOriginal: (s: string) => void;
+  result: string;
+  setResult: (s: string) => void;
+  status: (s: string) => void;
+  transfer: (s: string, to: string) => void;
+}) {
+  const [image, setImage] = useState("");
+  const [mode, setMode] = useState("Quick description");
+  const [language, setLanguage] = useState("Hindi");
+  const [consent, setConsent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
+  async function load(file: File) {
+    try {
+      validateFile(file, "image");
+      const reader = new FileReader();
+      reader.onload = () => {
+        setImage(String(reader.result));
+        setResult("");
+      };
+      reader.readAsDataURL(file);
+    } catch (e) {
+      status((e as Error).message);
+    }
+  }
+  async function run(operation = kind) {
+    setBusy(true);
+    setOriginal(text);
+    setResult("");
+    abort.current = new AbortController();
+    try {
+      const res = await fetch(
+        (import.meta.env.VITE_API_URL || "") + "/api/process",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: abort.current.signal,
+          body: JSON.stringify({
+            operation,
+            text,
+            image: kind === "vision" ? image : undefined,
+            mode,
+            language,
+            consent,
+          }),
+        },
+      );
+      const data = await res.json();
+      if (!res.ok) throw Error(data.error || "Processing failed.");
+      setResult(data.text);
+      status(`AI-generated output from ${data.provider}. Review for accuracy.`);
+    } catch (e) {
+      status(
+        (e as Error).name === "AbortError"
+          ? "Processing cancelled."
+          : (e as Error).message || "Unable to reach the API.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <PageTitle
+        title={
+          kind === "vision"
+            ? "See more through words."
+            : kind === "simplify"
+              ? "Make room for understanding."
+              : "Let language open doors."
+        }
+        description={
+          kind === "vision"
+            ? "Describe images, read visible text and explore visual information. AI can make mistakes; never rely on it for safety-critical decisions."
+            : "Transform your content while keeping the original meaning. Review AI-generated results for accuracy."
+        }
+      />
+      <section className="panel" aria-busy={busy}>
+        {kind === "vision" ? (
+          <>
+            <label
+              className="upload"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]);
+              }}
+              onPaste={(e) => {
+                const file = e.clipboardData.files[0];
+                if (file) load(file);
+              }}
+            >
+              <Upload />
+              <strong>Select, drop or paste an image</strong>
+              <span>
+                PNG, JPEG, WebP · max 5 MB · paste while this area is focused
+              </span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => e.target.files?.[0] && load(e.target.files[0])}
+              />
+            </label>
+            <label>
+              Take a photo (supported mobile devices)
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={(e) => e.target.files?.[0] && load(e.target.files[0])}
+              />
+            </label>
+            {image && (
+              <img
+                className="image-preview"
+                src={image}
+                alt="Your uploaded image, awaiting description"
+              />
+            )}
+            <label>
+              Description mode
+              <select value={mode} onChange={(e) => setMode(e.target.value)}>
+                {[
+                  "Quick description",
+                  "Detailed description",
+                  "Educational description",
+                  "Document description",
+                  "Chart and graph explanation",
+                  "Accessible alternative text",
+                  "Extract visible text",
+                ].map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Question or focus (optional)
+              <input
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="What would you like to understand?"
+              />
+            </label>
+          </>
+        ) : (
+          <>
+            <label>
+              Original content
+              <textarea
+                value={text}
+                maxLength={40000}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="Paste your content here…"
+              />
+            </label>
+            <button onClick={() => setText(sample)}>
+              Use sample educational text
+            </button>
+            {kind === "translate" ? (
+              <label>
+                Translate into
+                <select
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                >
+                  {languages.map((l) => (
+                    <option key={l}>{l}</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label>
+                Reading mode
+                <select value={mode} onChange={(e) => setMode(e.target.value)}>
+                  {[
+                    "Standard",
+                    "Simple",
+                    "Beginner-friendly",
+                    "Student-friendly",
+                    "Detailed explanation",
+                  ].map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </>
+        )}
+        <label className="consent">
+          <input
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+          />{" "}
+          I agree to send this content to configured external AI providers for
+          processing. Their retention terms apply.
+        </label>
+        <div className="actions">
+          <button
+            className="primary"
+            disabled={
+              busy || !consent || (kind === "vision" ? !image : !text.trim())
+            }
+            onClick={() => run()}
+          >
+            {busy
+              ? "Processing…"
+              : kind === "vision"
+                ? "Describe image"
+                : kind === "translate"
+                  ? "Translate content"
+                  : "Simplify content"}
+            <ArrowRight size={16} />
+          </button>
+          {kind === "simplify" && (
+            <button
+              disabled={!consent || !text || busy}
+              onClick={() => run("summary")}
+            >
+              Summarise
+            </button>
+          )}
+          {busy && (
+            <button onClick={() => abort.current?.abort()}>Cancel</button>
+          )}
+        </div>
+      </section>
+      {result && (
+        <>
+          <p className="muted">
+            AI-generated content · verify important information.
+          </p>
+          {original && kind !== "vision" && (
+            <details className="panel">
+              <summary>View original content</summary>
+              <p className="output">{original}</p>
+            </details>
+          )}
+          <Output text={result} status={status} transfer={transfer} />
+        </>
+      )}
+    </>
+  );
+}
+function Account({
+  user,
+  status,
+}: {
+  user: User | null;
+  status: (s: string) => void;
+}) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function action(fn: () => Promise<unknown>) {
+    setBusy(true);
+    try {
+      await fn();
+      status(
+        "Account action completed. Check your inbox if an email was requested.",
+      );
+    } catch {
+      status(
+        "Account action failed. Check your details, provider configuration, or sign in again for sensitive actions.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <PageTitle
+        title="Your account, your choice."
+        description="All essential tools are available as a guest. An account requires Firebase configuration."
+      />
+      <section className="panel">
+        {!auth ? (
+          <p>
+            Account sign-in is not configured. Continue using all available
+            tools as a guest.
+          </p>
+        ) : user ? (
+          <>
+            <p>
+              Signed in as {user.email}. Email{" "}
+              {user.emailVerified ? "verified" : "not verified"}.
+            </p>
+            <div className="actions">
+              <button
+                disabled={busy}
+                onClick={() => action(() => sendEmailVerification(user))}
+              >
+                Send verification email
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => action(() => signOut(auth!))}
+              >
+                Sign out
+              </button>
+              <button
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Permanently delete your account? This cannot be undone.",
+                    )
+                  )
+                    action(() => deleteUser(user));
+                }}
+              >
+                Delete account
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <label>
+              Email
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete="email"
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+              />
+            </label>
+            <div className="actions">
+              <button
+                disabled={busy || !email || !password}
+                onClick={() =>
+                  action(() =>
+                    signInWithEmailAndPassword(auth!, email, password),
+                  )
+                }
+              >
+                Sign in
+              </button>
+              <button
+                disabled={busy || !email || password.length < 8}
+                onClick={() =>
+                  action(async () => {
+                    const { user } = await createUserWithEmailAndPassword(
+                      auth!,
+                      email,
+                      password,
+                    );
+                    await sendEmailVerification(user);
+                  })
+                }
+              >
+                Create account
+              </button>
+              <button
+                disabled={busy}
+                onClick={() =>
+                  action(() => signInWithPopup(auth!, new GoogleAuthProvider()))
+                }
+              >
+                Continue with Google
+              </button>
+              <button
+                disabled={busy || !email}
+                onClick={() =>
+                  action(() => sendPasswordResetEmail(auth!, email))
+                }
+              >
+                Reset password
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
+
+function VoiceControl({
+  navigate,
+  prefs,
+  setPrefs,
+  status,
+}: {
+  navigate: (s: string) => void;
+  prefs: typeof defaults;
+  setPrefs: (p: typeof defaults) => void;
+  status: (s: string) => void;
+}) {
+  const [listening, setListening] = useState(false);
+  const ref = useRef<Recognition | null>(null);
+  useEffect(() => () => ref.current?.abort(), []);
+  function start() {
+    const win = window as unknown as {
+      SpeechRecognition?: new () => Recognition;
+      webkitSpeechRecognition?: new () => Recognition;
+    };
+    const C = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!C) {
+      status(
+        "Voice navigation is unavailable. Use the keyboard or navigation links.",
+      );
+      return;
+    }
+    const r = new C();
+    ref.current = r;
+    r.lang = "en-IN";
+    r.continuous = false;
+    r.interimResults = false;
+    r.onresult = (e) => {
+      const command = e.results[0][0].transcript
+        .toLowerCase()
+        .trim()
+        .replace(/[.!?]$/, "");
+      const commands: Record<string, string> = {
+        "go home": "/",
+        "open image reader": "/vision",
+        "open document reader": "/reader",
+        "open captions": "/captions",
+        "open settings": "/settings",
+        "show help": "/help",
+      };
+      if (commands[command]) navigate(commands[command]);
+      else if (command === "increase text size")
+        setPrefs({ ...prefs, size: Math.min(28, prefs.size + 2) });
+      else if (command === "enable high contrast")
+        setPrefs({ ...prefs, theme: "contrast" });
+      else if (command === "pause reading") window.speechSynthesis?.pause();
+      else if (command === "stop reading") window.speechSynthesis?.cancel();
+      else
+        status(
+          "Command not recognised. Say go home, open image reader, open document reader, open captions, open settings, show help, increase text size, enable high contrast, pause reading or stop reading.",
+        );
+    };
+    r.onend = () => setListening(false);
+    r.onerror = () => {
+      setListening(false);
+      status("Voice navigation stopped. Check microphone permission.");
+    };
+    try {
+      r.start();
+      setListening(true);
+      status(
+        "Voice navigation microphone active for one command. Audio may be processed by your browser vendor.",
+      );
+    } catch {
+      status("Unable to start voice navigation.");
+    }
+  }
+  return (
+    <button
+      className="icon-button"
+      onClick={() => {
+        if (listening) {
+          ref.current?.abort();
+          setListening(false);
+        } else start();
+      }}
+      aria-label={
+        listening
+          ? "Stop voice navigation microphone"
+          : "Start voice navigation microphone"
+      }
+      aria-pressed={listening}
+    >
+      <Mic size={18} />
+      {listening && <span>Listening</span>}
+    </button>
+  );
+}

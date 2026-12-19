@@ -1,0 +1,20 @@
+{
+  "firestore": {
+    "rules": "firebase/firestore.rules",
+    "indexes": "firebase/firestore.indexes.json"
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Aurora Access",
+        "authorizedRedirectUris": [
+          "http://localhost",
+          "https://asl-aurora-access.firebaseapp.com/__/auth/handler",
+          "https://aurora-access.pages.dev"
+        ],
+        "supportEmail": "support.aurorasoftwarelabs@gmail.com"
+      }
+    }
+  }
+}

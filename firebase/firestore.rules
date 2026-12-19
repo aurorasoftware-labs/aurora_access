@@ -1,0 +1,7 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  // Persistence is intentionally disabled until emulator verification and opt-in UI exist.
+  match /{document=**} { allow read, write: if false; }
+ }
+}
