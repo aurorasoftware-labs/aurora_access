@@ -1,3 +1,14 @@
+import {
+  ArrowRight,
+  Star,
+  Clock3,
+  ShieldCheck,
+  BookOpen,
+  GraduationCap,
+  Plus,
+  SlidersHorizontal,
+} from "lucide-react";
+import { ToolBadge, MiniArt, ClarityArt, CardArrow } from "../ui/Visuals";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useWorkbench } from "./state";
@@ -83,9 +94,13 @@ export default function HomeTools({ path, transfer, restore }: FinishProps) {
         </p>
         <div className="feature-directory">
           {goals.map((g) => (
-            <Link className="panel feature-link" key={g.path} to={g.path}>
+            <Link className="panel goal-card" key={g.path} to={g.path}>
+              <ToolBadge path={g.path} />
               <h2>{g.title}</h2>
               <p>{g.detail}</p>
+              <span className="inline-action">
+                Let's get started <CardArrow />
+              </span>
             </Link>
           ))}
         </div>
@@ -274,69 +289,205 @@ export default function HomeTools({ path, transfer, restore }: FinishProps) {
       </section>
     );
   return (
-    <>
-      <section className="panel">
-        <h2>Your next step</h2>
-        <Link className="button primary" to="/start">
-          Help me choose a tool
-        </Link>
-        <Link className="button" to="/learn">
-          Build an accessible lesson
-        </Link>
-        <Link className="button" to="/settings/workspace">
-          Choose a simpler workspace
-        </Link>
-      </section>
-      <section className="panel">
-        <h2>Favourite tools</h2>
-        {ui.favourites.length ? (
-          ui.favourites.map((p) => (
-            <Link className="button" to={p} key={p}>
-              {toolTitle(p)}
-            </Link>
-          ))
-        ) : (
-          <p>Add favourites from the tool directory to put them here.</p>
-        )}
-        <Link to="/tools">Browse tools</Link>
-      </section>
-      <section className="panel">
-        <h2>Continue saved work</h2>
-        {device
-          .slice(-5)
-          .reverse()
-          .map((d) => (
-            <button key={d.id} onClick={() => transfer(d.text, "reader")}>
-              {d.title}
-            </button>
-          ))}
-        {!device.length && (
+    <div className="dashboard">
+      <section className="dashboard-hero" aria-labelledby="dashboard-title">
+        <div className="dashboard-hero-copy">
+          <span className="hero-kicker">
+            <span />
+            YOUR PERSONAL WORKSPACE
+          </span>
+          <h1 id="dashboard-title">
+            Read. Listen.
+            <br />
+            <em>Understand.</em>
+          </h1>
           <p>
-            No device documents saved yet. Cloud content is available through
-            your private library.
+            More ways to connect with the world.
+            <br />
+            One space that works at your pace.
           </p>
-        )}
-        <Link to="/saved">Open private cloud library</Link>
+          <div className="hero-actions">
+            <Link className="button primary" to="/start">
+              Find my next step <ArrowRight size={18} />
+            </Link>
+            <Link className="hero-text-link" to="/demo">
+              Explore the demo <ArrowUpRightIcon />
+            </Link>
+          </div>
+          <div className="hero-footnote">
+            <ShieldCheck size={15} />
+            Your content. Your choice. Your control.
+          </div>
+        </div>
+        <ClarityArt />
       </section>
-      <section className="panel">
-        <h2>Study reviews</h2>
-        <p>{due} saved cards due now.</p>
-        <Link to="/study/review">Open review deck</Link>
-      </section>
-      <section className="panel">
-        <h2>Recent tools in this tab</h2>
-        {recent
-          .filter((p) => p !== "/home")
-          .map((p) => (
-            <Link className="button" to={p} key={p}>
-              {toolTitle(p)}
+      <section className="dashboard-section" aria-labelledby="start-heading">
+        <div className="section-intro">
+          <div>
+            <span className="eyebrow">A GOOD PLACE TO START</span>
+            <h2 id="start-heading">What would you like to do?</h2>
+          </div>
+          <Link to="/tools" className="inline-action">
+            All tools <ArrowRight size={17} />
+          </Link>
+        </div>
+        <div className="quick-tool-grid">
+          {[
+            {
+              path: "/reader",
+              title: "Give words a voice",
+              description: "Read documents aloud, at your pace.",
+              kind: "read" as const,
+            },
+            {
+              path: "/captions",
+              title: "Catch every word",
+              description: "Bring conversations into view.",
+              kind: "listen" as const,
+            },
+            {
+              path: "/vision",
+              title: "See the bigger picture",
+              description: "Turn images into understanding.",
+              kind: "see" as const,
+            },
+          ].map((t, i) => (
+            <Link
+              className={"quick-tool quick-tool-" + i}
+              to={t.path}
+              key={t.path}
+            >
+              <div className="quick-tool-top">
+                <ToolBadge path={t.path} />
+                <span className="quick-arrow">
+                  <CardArrow />
+                </span>
+              </div>
+              <MiniArt kind={t.kind} />
+              <div className="quick-tool-copy">
+                <span className="eyebrow">
+                  {["READ & FOCUS", "LISTEN & CONNECT", "SEE & UNDERSTAND"][i]}
+                </span>
+                <h3>{t.title}</h3>
+                <p>{t.description}</p>
+              </div>
             </Link>
           ))}
-        <p>
-          {results.length} AI results retained in this tab’s review/history
-          tools. No document content is saved automatically.
-        </p>
+        </div>
       </section>
-    </>
+      <section className="lesson-banner">
+        <span className="lesson-banner-icon">
+          <GraduationCap size={31} strokeWidth={1.5} />
+        </span>
+        <div>
+          <span className="eyebrow">FROM CONTENT TO CONFIDENCE</span>
+          <h2>A lesson, made easier to follow.</h2>
+          <p>Simplify, translate, listen and check your understanding.</p>
+        </div>
+        <Link className="button" to="/learn">
+          Build a lesson <ArrowRight size={18} />
+        </Link>
+      </section>
+      <div className="dashboard-bottom">
+        <section className="dashboard-panel">
+          <div className="panel-heading">
+            <h2>
+              <Star size={18} />
+              Your favourites
+            </h2>
+            <Link to="/tools" aria-label="Choose favourite tools">
+              <Plus size={20} />
+            </Link>
+          </div>
+          {ui.favourites.length ? (
+            <div className="favourite-grid">
+              {ui.favourites.map((p) => (
+                <Link className="favourite-item" key={p} to={p}>
+                  <ToolBadge path={p} size={20} />
+                  <span>{toolTitle(p)}</span>
+                  <CardArrow />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-favourites">
+              <span className="empty-icon">
+                <Star size={27} strokeWidth={1.3} />
+              </span>
+              <h3>A little space for your go-to tools.</h3>
+              <p>Tap a star in the tool library to make it yours.</p>
+              <Link className="inline-action" to="/tools">
+                Find your favourites <ArrowRight size={16} />
+              </Link>
+            </div>
+          )}
+        </section>
+        <section className="dashboard-panel continue-panel">
+          <div className="panel-heading">
+            <h2>
+              <Clock3 size={18} />
+              Pick up where you left off
+            </h2>
+            <Link to="/saved" aria-label="Open private cloud library">
+              <CardArrow />
+            </Link>
+          </div>
+          {device.length ? (
+            <div className="saved-document-list">
+              {device
+                .slice(-3)
+                .reverse()
+                .map((d) => (
+                  <button key={d.id} onClick={() => transfer(d.text, "reader")}>
+                    <ToolBadge path="/reader" size={18} />
+                    <span>{d.title}</span>
+                    <ArrowRight size={16} />
+                  </button>
+                ))}
+            </div>
+          ) : (
+            <div className="continue-empty">
+              <BookOpen size={25} strokeWidth={1.4} />
+              <p>Your next good read starts here.</p>
+              <Link to="/documents/select" className="inline-action">
+                Open a document <ArrowRight size={16} />
+              </Link>
+            </div>
+          )}
+          <Link className="study-review-link" to="/study/review">
+            <span>
+              <GraduationCap size={19} />
+              {due
+                ? `${due} flashcards ready to review`
+                : "Make a little time to learn"}
+            </span>
+            <ArrowRight size={17} />
+          </Link>
+        </section>
+      </div>
+      {recent.filter((p) => p !== "/home").length > 0 && (
+        <section className="recent-strip" aria-label="Recent tools">
+          <span>Recently opened</span>
+          {recent
+            .filter((p) => p !== "/home")
+            .slice(0, 4)
+            .map((p) => (
+              <Link key={p} to={p}>
+                {toolTitle(p)} <ArrowRight size={13} />
+              </Link>
+            ))}
+        </section>
+      )}
+      <div className="workspace-personalise">
+        <SlidersHorizontal size={18} />
+        <p>A calmer workspace? Keep just the tools you need.</p>
+        <Link to="/settings/workspace">
+          Make it yours <ArrowRight size={15} />
+        </Link>
+      </div>
+    </div>
   );
+}
+function ArrowUpRightIcon() {
+  return <CardArrow />;
 }

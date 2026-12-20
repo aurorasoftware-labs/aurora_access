@@ -1,3 +1,4 @@
+import { toolTitle } from "./finish/catalog";
 import { emitReceipt, emitResult } from "./finish/tracking";
 import { useWorkbench } from "./finish/state";
 import { finalRoutes } from "./finish/core";
@@ -498,7 +499,7 @@ export default function App() {
             <small>BY AURORA SOFTWARE LABS</small>
           </span>
         </Link>
-        <div className="nav-caption">YOUR WORKSPACE</div>
+        <div className="nav-caption">MAKE MORE POSSIBLE</div>
         <nav aria-label="Main navigation">
           <SmartNavLink to="/home">
             <LayoutDashboard size={19} />
@@ -522,65 +523,76 @@ export default function App() {
               {t.name.replace("Aurora ", "")}
             </SmartNavLink>
           ))}
-          <SmartNavLink to="/companion">
-            <BookOpen size={19} />
-            Windows companion
-          </SmartNavLink>
-          <SmartNavLink to="/screen">
-            <Eye size={19} />
-            Screen Assist
-          </SmartNavLink>
-          <SmartNavLink to="/status">
-            <ShieldCheck size={19} />
-            Service status
-          </SmartNavLink>
-          <SmartNavLink to="/welcome">
-            <Settings size={19} />
-            Quick setup
-          </SmartNavLink>
-          <SmartNavLink to="/feedback">
-            <Headphones size={19} />
-            Feedback
+          <div className="nav-section-label">YOUR COLLECTION</div>
+          <SmartNavLink to="/saved">
+            <FileText size={19} />
+            Saved content
           </SmartNavLink>
           <SmartNavLink to="/demo">
             <GraduationCap size={19} />
             Guided demo
           </SmartNavLink>
-          <SmartNavLink to="/saved">
-            <FileText size={19} />
-            Saved content
-          </SmartNavLink>
-          <SmartNavLink to="/history">
-            <FileText size={19} />
-            History
-          </SmartNavLink>
-          <SmartNavLink to="/admin">
-            <ShieldCheck size={19} />
-            Management
-          </SmartNavLink>
-          <SmartNavLink to="/web">
-            <BookOpen size={19} />
-            Web reader
-          </SmartNavLink>
-          <SmartNavLink to="/audit">
-            <ShieldCheck size={19} />
-            Accessibility audit
-          </SmartNavLink>
-          <SmartNavLink to="/media">
-            <FileText size={19} />
-            Media
-          </SmartNavLink>
-          <SmartNavLink to="/classroom">
-            <GraduationCap size={19} />
-            Classroom<span className="new">FOCUS</span>
-          </SmartNavLink>
+          <details className="nav-more">
+            <summary>
+              <Menu size={19} />
+              <span>More tools & resources</span>
+            </summary>
+            <div className="nav-more-links">
+              <SmartNavLink to="/companion">
+                <BookOpen size={19} />
+                Windows companion
+              </SmartNavLink>
+              <SmartNavLink to="/screen">
+                <Eye size={19} />
+                Screen Assist
+              </SmartNavLink>
+              <SmartNavLink to="/status">
+                <ShieldCheck size={19} />
+                Service status
+              </SmartNavLink>
+              <SmartNavLink to="/welcome">
+                <Settings size={19} />
+                Quick setup
+              </SmartNavLink>
+              <SmartNavLink to="/feedback">
+                <Headphones size={19} />
+                Feedback
+              </SmartNavLink>
+              <SmartNavLink to="/history">
+                <FileText size={19} />
+                History
+              </SmartNavLink>
+              <SmartNavLink to="/admin">
+                <ShieldCheck size={19} />
+                Management
+              </SmartNavLink>
+              <SmartNavLink to="/web">
+                <BookOpen size={19} />
+                Web reader
+              </SmartNavLink>
+              <SmartNavLink to="/audit">
+                <ShieldCheck size={19} />
+                Accessibility audit
+              </SmartNavLink>
+              <SmartNavLink to="/media">
+                <FileText size={19} />
+                Media
+              </SmartNavLink>
+              <SmartNavLink to="/classroom">
+                <GraduationCap size={19} />
+                Classroom<span className="new">FOCUS</span>
+              </SmartNavLink>
+            </div>
+          </details>
         </nav>
         <div className="sidebar-bottom">
-          <div className="privacy-mini">
-            <ShieldCheck size={20} />
-            <strong>Designed around you.</strong>
-            <p>Your content stays in your control. No account needed.</p>
-          </div>
+          <Link className="sidebar-personalise" to="/settings/workspace">
+            <Sparkles size={18} />
+            <span>
+              Your space. Your pace.<small>Make Aurora feel like you.</small>
+            </span>
+            <ArrowUpRight size={16} />
+          </Link>
           <SmartNavLink to="/settings">
             <Settings size={18} />
             Accessibility settings
@@ -608,11 +620,7 @@ export default function App() {
           </button>
           <div className="breadcrumb">
             Workspace <span>/</span>{" "}
-            <strong>
-              {location.pathname === "/"
-                ? "Overview"
-                : location.pathname.slice(1)}
-            </strong>
+            <strong>{toolTitle(location.pathname)}</strong>
           </div>
           <div className="top-actions">
             <VoiceControl
