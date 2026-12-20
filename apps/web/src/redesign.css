@@ -330,6 +330,13 @@ main {
   max-width: 1480px;
   padding: 28px 42px 0;
 }
+.section-heading {
+  flex-wrap: wrap;
+}
+.section-heading > * {
+  min-width: 0;
+  max-width: 100%;
+}
 .workspace-bar {
   border: 0;
   padding: 0 0 18px;
