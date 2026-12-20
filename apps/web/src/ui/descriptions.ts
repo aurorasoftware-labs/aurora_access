@@ -1,0 +1,91 @@
+export function toolDescription(path: string) {
+  const descriptions: Record<string, string> = {
+    "/captions/bilingual":
+      "Follow speech in its original language and a translation.",
+    "/transcripts/search": "Find the moment you need in a timed transcript.",
+    "/transcripts/speakers": "Give each speaker a clear, editable label.",
+    "/captions/vocabulary": "Help recognition with the words you use most.",
+    "/captions/corrections": "Keep recurring words and phrases consistent.",
+    "/speech/export": "Turn a short passage into downloadable spoken audio.",
+    "/reader/offline-languages": "Prepare local OCR packs in seven languages.",
+    "/reader/parallel": "Read the original and translation side by side.",
+    "/reader/bookmarks": "Save your place and return on another device.",
+    "/reader/focus": "Focus on one sentence at a time.",
+    "/reader/dictionary": "Understand a word in the context of your document.",
+    "/reader/glossary": "Keep useful words and explanations together.",
+    "/study/questions": "Ask questions and trace answers to the source.",
+    "/study/flashcards": "Turn the important ideas into editable study cards.",
+    "/study/quiz": "Check your understanding with source-based questions.",
+    "/study/export": "Take your notes with you in a structured document.",
+    "/documents/batch": "Work through several documents in one place.",
+    "/documents/compare":
+      "Compare original, simplified and translated versions.",
+    "/settings/shortcuts": "Make familiar tools a keyboard shortcut away.",
+    "/settings/voice-commands": "Choose the phrases that guide your workspace.",
+    "/settings/switch-control": "Navigate visible controls at your own pace.",
+    "/browser/actions": "Bring selected webpage text straight into Aurora.",
+    "/audit/history": "Save findings and compare accessibility reviews.",
+    "/audit/site": "Review the structure of several public webpages.",
+    "/management/budgets": "Manage the shared demo allowance and alerts.",
+    "/translate/glossary": "Keep names and technical terms consistent.",
+    "/reader/offline": "Keep selected reading available on this device.",
+    "/study/review": "Return to your flashcards when they are due.",
+    "/reader/goals": "Build a reading rhythm that works for you.",
+    "/documents/annotations":
+      "Highlight extracted passages and add your notes.",
+    "/study/linked-summary":
+      "Follow a summary back to its supporting passages.",
+    "/assist/forms": "Make unfamiliar field labels easier to understand.",
+    "/speech/board": "Say everyday phrases with one large button.",
+    "/documents/easy-read":
+      "Create a draft with short sentences and clear sections.",
+    "/transcripts/quality":
+      "Review uncertainty markers and imported confidence.",
+    "/meetings/actions": "Find the decisions and next steps in a transcript.",
+    "/privacy/redact": "Review and remove sensitive details before sharing.",
+    "/usage/estimate": "Estimate text processing with your provider prices.",
+    "/documents/recovery":
+      "Pick up unfinished batches from a local checkpoint.",
+    "/settings/profiles": "Save comfortable settings for different tasks.",
+    "/reader/epub": "Explore chapters in an unencrypted EPUB book.",
+    "/reader/daisy": "Read local DAISY text and included audio sections.",
+    "/speech/pronunciation": "Choose how names and abbreviations are spoken.",
+    "/reader/practice": "Practise reading at a comfortable, adjustable pace.",
+    "/reader/math": "Hear supported expressions, fractions and powers.",
+    "/reader/tables": "Explore data with row and column context.",
+    "/vision/charts": "Understand visible axes, labels and chart trends.",
+    "/vision/alt-text": "Draft, edit and review a useful image description.",
+    "/documents/templates":
+      "Start notes, letters and assignments with structure.",
+    "/documents/check": "Spot structural issues that need a closer review.",
+    "/reader/reading-guide": "Adjust word spacing and visual reading support.",
+    "/captions/presentation":
+      "Put large captions in a separate display window.",
+    "/transcripts/editor": "Correct timed captions with keyboard controls.",
+    "/translate/detect": "Review a language suggestion before translating.",
+    "/translate/compare": "Compare translations from your chosen providers.",
+    "/library/collections": "Organise saved text into folders and tags.",
+    "/library/duplicates": "Check whether the same text is already saved.",
+    "/account/export": "Download your private account data.",
+    "/privacy/session":
+      "Choose what is kept and clear what you no longer need.",
+    "/community/requests": "Share a suggestion and follow its development.",
+    "/start": "Choose a goal and find a helpful starting point.",
+    "/learn": "Simplify, translate, listen and check understanding.",
+    "/home": "Your favourites, saved work and next steps.",
+    "/review/meaning": "Review changed numbers, names and qualifications.",
+    "/privacy/receipt": "See where instrumented processing and saves happened.",
+    "/export/bundle": "Package your selected text, captions and documents.",
+    "/settings/workspace": "Keep the tools you need within easy reach.",
+    "/workspace/history": "Go back to an earlier source or result in this tab.",
+    "/documents/select": "Choose the pages or passages you want to work with.",
+    "/transcripts/translate":
+      "Translate captions while keeping their timestamps.",
+    "/library/search": "Find a word or passage inside saved documents.",
+    "/documents/coverage": "See which pages succeeded or need another look.",
+    "/reader/proofread":
+      "Compare the source image and correct recognised text.",
+    "/export/print": "Prepare a comfortable reading layout for print.",
+  };
+  return descriptions[path] || "Open this tool and make it work your way.";
+}

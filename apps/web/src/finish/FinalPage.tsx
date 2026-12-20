@@ -32,16 +32,18 @@ export default function FinalPage(props: FinishProps) {
   );
   return (
     <>
-      <div className="page-title no-print">
-        <div>
-          <div className="eyebrow">YOUR AURORA WORKSPACE</div>
-          <h1>{title}</h1>
-          <p>
-            <Link to="/home">Your home</Link> ·{" "}
-            <Link to="/tools">All tools</Link>
-          </p>
+      {props.path !== "/home" && (
+        <div className="page-title no-print">
+          <div>
+            <div className="eyebrow">YOUR AURORA WORKSPACE</div>
+            <h1>{title}</h1>
+            <p>
+              <Link to="/home">Your home</Link> ·{" "}
+              <Link to="/tools">All tools</Link>
+            </p>
+          </div>
         </div>
-      </div>
+      )}
       {body}
     </>
   );

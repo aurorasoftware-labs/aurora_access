@@ -1,3 +1,5 @@
+import { ClarityArt } from "./ui/Visuals";
+import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -66,6 +68,31 @@ export default function Login({ onGuest }: { onGuest: () => void }) {
   }
   return (
     <main className="auth-screen" id="main">
+      <section className="auth-story" aria-labelledby="auth-story-title">
+        <Link className="auth-story-brand" to="/demo">
+          <img src="/icon.svg" alt="" />
+          <span>
+            Aurora<strong>Access</strong>
+          </span>
+        </Link>
+        <span className="hero-kicker">A DIGITAL WORLD WITHOUT BARRIERS</span>
+        <h2 id="auth-story-title">
+          A world of ideas.
+          <br />
+          <em>Open to you.</em>
+        </h2>
+        <p>Read, listen and understand in the way that feels right for you.</p>
+        <ClarityArt />
+        <div className="auth-story-bottom">
+          <span>
+            <ShieldCheck size={18} />
+            Built around your choices.
+          </span>
+          <Link to="/demo">
+            Explore the demo <ArrowUpRight size={17} />
+          </Link>
+        </div>
+      </section>
       <section className="auth-card" aria-labelledby="auth-title">
         <header className="auth-brand">
           <img src="/icon.svg" alt="" />

@@ -1,3 +1,6 @@
+import { Search, Star, ArrowUpRight } from "lucide-react";
+import { ToolBadge, toolLook } from "../ui/Visuals";
+import { toolDescription } from "../ui/descriptions";
 import { finalRoutes } from "../finish/core";
 import { useWorkbench } from "../finish/state";
 import { visibleTool } from "../finish/navigation";
@@ -58,24 +61,28 @@ export function ToolDirectory() {
       <div className="page-title">
         <div>
           <div className="eyebrow">AURORA TOOL DIRECTORY</div>
-          <h1>Choose your next tool.</h1>
+          <h1>A tool for your next step.</h1>
           <p>
-            Every tool has its own URL. You can bookmark it, share the link and
-            use Back/Forward normally. Private document content is never placed
-            in the URL.
+            Read, listen, learn and create. Find a little help for what you want
+            to do.
           </p>
         </div>
       </div>
-      <section className="panel">
-        <label>
-          Find a tool
+      <section className="library-toolbar">
+        <label className="library-search">
+          <Search size={21} aria-hidden="true" />
+          <span className="sr-only">Find a tool</span>
           <input
+            placeholder="Search by tool, task or topic…"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <p role="status">{selected.length} tools</p>
+        <p role="status">
+          <strong>{selected.length} tools</strong>
+          <span> at your fingertips</span>
+        </p>
         {ui.simple && (
           <button onClick={() => saveUI({ ...ui, simple: false })}>
             Show every tool
@@ -84,13 +91,32 @@ export function ToolDirectory() {
       </section>
       <div className="feature-directory">
         {selected.map(([url, title, group]) => (
-          <article className="panel feature-link" key={url}>
-            <Link to={url}>
+          <article
+            className={
+              "panel feature-link library-tool-card tone-card-" +
+              toolLook(url).tone
+            }
+            key={url}
+          >
+            <Link className="library-tool-main" to={url}>
+              <ToolBadge path={url} />
               <span className="eyebrow">{groupNames[group] || group}</span>
               <h2>{title}</h2>
-              <p>{url}</p>
+              <p>{toolDescription(url)}</p>
+              <span className="open-tool">
+                Open tool <ArrowUpRight size={17} />
+              </span>
             </Link>
             <button
+              className={
+                "favourite-toggle " +
+                (ui.favourites.includes(url) ? "is-favourite" : "")
+              }
+              aria-label={
+                (ui.favourites.includes(url)
+                  ? "Remove favourite: "
+                  : "Add favourite: ") + title
+              }
               aria-pressed={ui.favourites.includes(url)}
               onClick={() =>
                 saveUI({
@@ -101,9 +127,7 @@ export function ToolDirectory() {
                 })
               }
             >
-              {ui.favourites.includes(url)
-                ? "Remove favourite"
-                : "Add favourite"}
+              <Star size={19} aria-hidden="true" />
             </button>
           </article>
         ))}
