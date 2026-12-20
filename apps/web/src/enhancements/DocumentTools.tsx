@@ -47,7 +47,7 @@ export default function DocumentTools({
   setText,
   transfer,
 }: { path: string } & TextProps) {
-  const { study } = useFeatures();
+  const { study, config } = useFeatures();
   const [title, setTitle] = useState("Accessible study notes");
   const [includeCards, setIncludeCards] = useState(true);
   const [includeQuiz, setIncludeQuiz] = useState(true);
@@ -92,6 +92,7 @@ export default function DocumentTools({
             file,
             setStatus,
             abort.current.signal,
+            config.ocrLanguage,
           );
           if (abort.current.signal.aborted) break;
           const result =

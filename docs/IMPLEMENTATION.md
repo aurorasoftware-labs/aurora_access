@@ -2,18 +2,22 @@
 
 This report supersedes earlier foundation-status notes. The latest review branch is `codex/aurora-access` in `aurorasoftware-labs/aurora_access`.
 
+## Latest additions
+
+All 25 requested additions are implemented with independent routes, a searchable `/tools` directory and normal browser history. See [the feature matrix](FEATURE-25-PROGRESS.md) for the complete list, behaviour boundaries and verification evidence. New optional capabilities include bilingual captions, document study tools, private cross-device bookmarks, downloadable English WAV speech, seven OCR language packs, extension context actions and atomic daily demo budgets. Frontend release awaits PR merge; backend migration and bookmark rules are deployed.
+
 ## Architecture and services
 
 Cloudflare Pages hosts React/TypeScript/Vite. Its API service binding reaches `aurora-access-api`, with KV temporary job state, a media queue, and the `aurora-access-demo` D1 database for atomic quotas, allowance audit records and aggregate queue observations. Firebase Authentication and owner-scoped Firestore hold optional preferences, saved text, history and feedback. Groq, OpenRouter and Gemini adapters are configured; their keys remain Worker secrets for preset demos and visitor-supplied memory-only keys for personal processing.
 
-The API Worker and both D1 migrations have been deployed. Frontend changes are reviewed through the repository PR and Pages preview before merging. Existing provider and credential-protection secrets were preserved. No account role was granted automatically.
+The API Worker and all three D1 migrations have been deployed. Frontend changes are reviewed through the repository PR and Pages preview before merging. Existing provider and credential-protection secrets were preserved. No account role was granted automatically.
 
 ## Feature implementation
 
 | Area | Current behaviour |
 | --- | --- |
 | Vision | Upload/drop/paste/camera input, six description modes, follow-up questions, OCR/model extraction and shared read/copy/export/translate controls. |
-| Reader | Local PDF/DOCX/TXT/Markdown extraction, English scanned-page OCR, sections and optional position resume, sentence feedback, installed voices, playback and shared transformations. |
+| Reader | Local PDF/DOCX/TXT/Markdown extraction, seven-language scanned-page OCR, sections and optional position resume, sentence feedback, installed voices, playback and shared transformations. |
 | Captions | Explicit microphone start, separate pause/stop and resume, Classroom/Conversation/Presentation/Meeting display modes, language/size/background settings, editable transcript and TXT/SRT/VTT export, copy and transfer. No speaker-identification claim. |
 | Media | Supported browser audio/video decoding to WAV, personal Groq transcription, queued jobs, cancellation/retry, timed caption editing/preview and exports/transfers. |
 | Comprehension | Simplification and summaries, plus explicit glossary, key-takeaway and numbered explanation formats. Source meaning/qualifications and untrusted-input instructions are retained in provider prompts. |
@@ -22,7 +26,7 @@ The API Worker and both D1 migrations have been deployed. Frontend changes are r
 | Audit | Static findings, sanitized-render axe-core checks, findings export and a separate opaque-sRGB contrast calculation with AA/AAA thresholds and export. Sanitized previews cannot certify original-site styles or behaviour. |
 | Voice navigation | Explicit optional microphone control for navigation, reading start/pause/stop, text size and contrast; conventional controls remain available. |
 | Preferences / workspace | Themes, fonts, spacing, targets, motion, preferred language/voice/caption background, local guest preferences and explicit signed-in cloud sync; shared content moves between tools. |
-| Accounts / management | Email/Google/guest/reset/verification/deletion, private saved text, optional history and feedback. Server-verified admin claims protect system management; the narrower demoManager claim only manages demo allowances. |
+| Accounts / management | Email/Google/guest/reset/verification/deletion, private saved text, optional history and feedback. Server-verified admin claims protect system management; the narrower demoManager claim manages demo allowances and global demo budgets. |
 | Demo | Genuine provider processing of fixed synthetic data using owner keys. Ten total attempts per network, not per refresh; exhausted requests are blocked and offer a WhatsApp draft to +91 98927 58104. Custom balance changes are atomic and audited. |
 | Distribution / PWA | Initial JS/CSS and icons are precached by build version. Feature engines cache after use; API responses/uploads/cloud records are excluded. Windows builds include signature status/checksums and an optional certificate-based signing path. |
 

@@ -13,6 +13,7 @@ export type Timeline = {
   file?: File;
 };
 export type AccessConfig = {
+  ocrLanguage: string;
   vocabulary: string[];
   corrections: { from: string; to: string }[];
   shortcuts: Record<string, string>;
@@ -35,6 +36,11 @@ function parseConfig(raw: unknown): AccessConfig {
         ),
     );
   return {
+    ocrLanguage: ["eng", "hin", "mar", "guj", "tam", "tel", "ben"].includes(
+      value.ocrLanguage || "",
+    )
+      ? value.ocrLanguage!
+      : "eng",
     vocabulary: Array.isArray(value.vocabulary)
       ? value.vocabulary
           .filter((v) => typeof v === "string" && v.length <= 80)

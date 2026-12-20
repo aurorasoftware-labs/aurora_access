@@ -53,3 +53,9 @@ From **My account → Open management → Demo usage management**, select or pas
 To enable **Management → System administration → Refresh Firebase account count**, set `FIREBASE_METRICS_SERVICE_ACCOUNT` as a Worker secret containing the JSON credential of a service account for the same Firebase project. Grant only the required read-only `firebaseauth.users.get` permission through your approved Google Cloud administration process. This credential is separate from provider keys and is never sent to the browser. Do not paste it into chat or commit it. Without it, the interface reports that the count is unavailable.
 
 For Windows signing, optional GitHub Actions secrets are `WINDOWS_SIGNING_PFX_B64` and `WINDOWS_SIGNING_PASSWORD`. Use an organisation-approved code-signing certificate. Without those secrets, the build remains explicitly NotSigned and still includes a SHA-256 checksum and distribution metadata.
+
+## New audio and budget tools
+
+`/speech/export` uses the visitor's personal Groq key to generate English WAV audio (maximum 200 characters per request). Owner secrets are never used for arbitrary visitor text. Voice choices are preconfigured.
+
+`/management/budgets` lets verified `admin` or `demoManager` accounts set the shared daily request limit, alert percentage and pause state. The deployed default is 100 attempts per UTC day, in addition to 10 attempts per network. Failed provider attempts count after reservation. This is a request cap, not a monetary spending limit. Apply migration `0003_demo_budgets.sql` for new installations. No additional provider secrets are needed.

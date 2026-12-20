@@ -1,3 +1,4 @@
+import { useFeatures } from "./state";
 import { useEffect, useRef, useState } from "react";
 import { localOCR } from "../documents";
 import { downloadData, type TextProps } from "./common";
@@ -7,9 +8,10 @@ type Manifest = {
   languages: { code: string; name: string; path: string; bytes: number }[];
 };
 export default function OfflineLanguages({ setText, transfer }: TextProps) {
+  const { config, saveConfig } = useFeatures();
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [installed, setInstalled] = useState<string[]>([]);
-  const [code, setCode] = useState("eng");
+  const [code, setCode] = useState(config.ocrLanguage);
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
@@ -97,7 +99,13 @@ export default function OfflineLanguages({ setText, transfer }: TextProps) {
         <>
           <label>
             OCR language
-            <select value={code} onChange={(e) => setCode(e.target.value)}>
+            <select
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value);
+                saveConfig({ ...config, ocrLanguage: e.target.value });
+              }}
+            >
               {manifest.languages.map((lang) => (
                 <option key={lang.code} value={lang.code}>
                   {lang.name} ·{" "}

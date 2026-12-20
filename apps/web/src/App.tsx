@@ -369,7 +369,7 @@ export default function App() {
         <nav aria-label="Main navigation">
           <NavLink to="/tools">
             <LayoutDashboard size={19} />
-            All tools · 25 additions
+            All tools
           </NavLink>
           <NavLink to="/" end>
             <LayoutDashboard size={19} />
@@ -1136,6 +1136,7 @@ function Reader({
   status: (s: string) => void;
   transfer: (s: string, to: string) => void;
 }) {
+  const { config } = useFeatures();
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [voice, setVoice] = useState(prefs.voice);
   const [rate, setRate] = useState(prefs.rate);
@@ -1183,6 +1184,7 @@ function Reader({
         file,
         status,
         extraction.current.signal,
+        config.ocrLanguage,
       );
       setText(content);
       setPosition(0);
@@ -2107,7 +2109,7 @@ function VoiceControl({
     }
     const r = new C();
     ref.current = r;
-    r.lang = "en-IN";
+    r.lang = prefs.language;
     r.continuous = false;
     r.interimResults = false;
     r.onresult = (e) => {
@@ -2135,7 +2137,7 @@ function VoiceControl({
         ...enhancementRoutes.map(([url]) => url),
       ];
       if (custom && allowed.includes(custom)) navigate(custom);
-      else if (commands[command]) navigate(commands[command]);
+      else if (Object.hasOwn(commands, command)) navigate(commands[command]);
       else if (command === "increase text size")
         setPrefs({ ...prefs, size: Math.min(28, prefs.size + 2) });
       else if (command === "enable high contrast")

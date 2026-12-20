@@ -38,6 +38,7 @@ export async function extractDocument(
   file: File,
   status: (message: string) => void,
   signal?: AbortSignal,
+  language = "eng",
 ) {
   if (file.size > 5 * 1024 * 1024)
     throw Error("Files must be 5 MB or smaller.");
@@ -83,7 +84,7 @@ export async function extractDocument(
             canvasContext: canvas.getContext("2d")!,
             viewport,
           }).promise;
-          text = await localOCR(canvas, status, signal);
+          text = await localOCR(canvas, status, signal, language);
           canvas.width = 0;
           canvas.height = 0;
         }

@@ -4,7 +4,7 @@ Download `/downloads/aurora-browser-extension.zip`, extract it and review its so
 
 Open a readable webpage, choose the Aurora action and select **Send selected text** or **Send visible article**. Aurora Reader opens in a new tab. Sign in or explicitly choose guest access if required. Nothing automatically starts speech or AI processing. Capture is limited to 100,000 characters; form input/password values are not read. For large pages, select the relevant passage first.
 
-The extension requests activeTab, scripting, storage and alarms, plus access to the production Aurora origin only. It has no all-sites background reader. Text moves through extension session memory with an opaque, single-use transfer ID bound to the destination tab. The fragment contains no captured content. Transfer access expires after one minute; periodic cleanup removes expired items. No source URL or cookies are copied.
+Version 0.2.0 adds selection context-menu actions for Read, Simplify and Translate. The extension requests contextMenus, activeTab, scripting, storage and alarms, plus access to the production Aurora origin only. It has no all-sites background reader. Text moves through extension session memory with an opaque, single-use transfer ID bound to the destination tab. The fragment contains no captured content. Transfer access expires after one minute; periodic cleanup removes expired items. No source URL or cookies are copied.
 
 This package works with the production origin https://aurora-access.pages.dev. Preview domains are not granted extension access. Protected browser pages, extension stores and cross-origin embedded frames may refuse capture. You can always paste content or open a saved HTML/TXT/MD file in Web Reader.
 

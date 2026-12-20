@@ -53,7 +53,10 @@ export default function TranscriptTools({ path }: { path: string }) {
                 if (file.size > 2 * 1024 * 1024)
                   throw Error("Use a transcript up to 2 MB.");
                 const segments = parseTimedText(await file.text());
-                if(segments.length>2000)throw Error("Use a transcript with at most 2,000 timed segments.");
+                if (segments.length > 2000)
+                  throw Error(
+                    "Use a transcript with at most 2,000 timed segments.",
+                  );
                 if (!segments.length)
                   throw Error("No valid timed captions were found.");
                 setTimeline({
@@ -134,8 +137,13 @@ export default function TranscriptTools({ path }: { path: string }) {
           </button>
         </div>
       </section>
-      {matched.length>500&&<p>Showing the first 500 of {matched.length} matches. Narrow your search to see later segments.</p>}
-      {matched.slice(0,500).map((segment) => {
+      {matched.length > 500 && (
+        <p>
+          Showing the first 500 of {matched.length} matches. Narrow your search
+          to see later segments.
+        </p>
+      )}
+      {matched.slice(0, 500).map((segment) => {
         const i = timeline.segments.indexOf(segment);
         return (
           <article className="panel" key={i}>

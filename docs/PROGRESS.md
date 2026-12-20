@@ -13,7 +13,8 @@
 - [x] Local saved-HTML/text import and packaged browser text bridge for user-selected webpages.
 - [x] Build-versioned PWA precache including initial code and styles; API/upload caching excluded.
 - [x] Native Windows compilation, focused-control shortcut, distribution checksums and optional signing pipeline.
-- [x] Current production build, 15 focused checks and zero reported production dependency advisories.
+- [x] All 25 additions with dedicated routes, searchable tools directory and browser history support (see FEATURE-25-PROGRESS.md).
+- [x] Current production build, 22 focused checks and 3 central-maintenance checks and zero reported production dependency advisories.
 - [x] Previous live functional verification: user reported all flows working on 2026-12-19. This is user acceptance, separate from assistant-run evidence.
 
 ## External activation / distribution

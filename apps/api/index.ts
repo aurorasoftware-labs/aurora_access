@@ -161,7 +161,10 @@ export async function route(
         input.operation === "simplify"
       ) {
         const json = JSON.parse(
-          text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""),
+          text
+            .trim()
+            .replace(/^```(?:json)?\s*/i, "")
+            .replace(/\s*```$/, ""),
         );
         if (input.format === "flashcards")
           z.object({

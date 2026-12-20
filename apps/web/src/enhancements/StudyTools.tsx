@@ -55,7 +55,14 @@ export default function StudyTools({
             value={text}
             onChange={(e) => setText(e.target.value)}
             maxLength={40000}
-            onSelect={event=>{if(kind!=="dictionary")return;const input=event.currentTarget;const selected=input.value.slice(input.selectionStart,input.selectionEnd).trim();if(selected&&selected.length<=100)setWord(selected);}}
+            onSelect={(event) => {
+              if (kind !== "dictionary") return;
+              const input = event.currentTarget;
+              const selected = input.value
+                .slice(input.selectionStart, input.selectionEnd)
+                .trim();
+              if (selected && selected.length <= 100) setWord(selected);
+            }}
           />
         </label>
         <p>

@@ -11,6 +11,19 @@ import DocumentTools from "./DocumentTools";
 import AuditTools from "./AuditTools";
 import BudgetTools from "./BudgetTools";
 import type { TextProps } from "./common";
+const groupNames: Record<string, string> = {
+  config: "Settings",
+  reading: "Reading",
+  study: "Study",
+  documents: "Documents",
+  transcript: "Transcripts",
+  captions: "Captions",
+  speech: "Speech",
+  offline: "Offline OCR",
+  browser: "Browser",
+  audit: "Website audit",
+  budget: "Management",
+};
 export function ToolDirectory() {
   const [query, setQuery] = useState("");
   const selected = enhancementRoutes.filter(([url, title, group]) =>
@@ -43,7 +56,7 @@ export function ToolDirectory() {
       <div className="feature-directory">
         {selected.map(([url, title, group]) => (
           <Link className="panel feature-link" key={url} to={url}>
-            <span className="eyebrow">{group}</span>
+            <span className="eyebrow">{groupNames[group] || group}</span>
             <h2>{title}</h2>
             <p>{url}</p>
           </Link>
@@ -120,7 +133,9 @@ export default function FeaturePage({
     <>
       <div className="page-title">
         <div>
-          <div className="eyebrow">AURORA {group.toUpperCase()}</div>
+          <div className="eyebrow">
+            AURORA {(groupNames[group] || group).toUpperCase()}
+          </div>
           <h1>{title}</h1>
           <p>
             <Link to="/tools">All tools</Link> · {path}

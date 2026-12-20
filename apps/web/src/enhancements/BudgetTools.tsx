@@ -17,12 +17,12 @@ export default function BudgetTools() {
   const [busy, setBusy] = useState(false);
   const [notify, setNotify] = useState(false);
   const seen = useRef(new Set<string>());
-  async function call(save = false) {
+  async function call(save = false, preserveForm = false) {
     setBusy(true);
     try {
       if (!auth?.currentUser)
         throw Error("Sign in with your demo-manager or administrator account.");
-      const token = await auth.currentUser.getIdToken();
+      const token = await auth.currentUser.getIdToken(save || data===null);
       const response = await fetch("/api/admin/budget", {
         method: save ? "POST" : "GET",
         headers: {
@@ -36,9 +36,11 @@ export default function BudgetTools() {
       const result = await response.json();
       if (!response.ok) throw Error(result.error);
       setData(result);
-      setLimit(result.settings.dailyLimit);
-      setPercent(result.settings.alertPercent);
-      setPaused(Boolean(result.settings.paused));
+      if (!preserveForm || save) {
+        setLimit(result.settings.dailyLimit);
+        setPercent(result.settings.alertPercent);
+        setPaused(Boolean(result.settings.paused));
+      }
       for (const alert of result.alerts) {
         if (
           notify &&
@@ -62,6 +64,19 @@ export default function BudgetTools() {
   useEffect(() => {
     void call();
   }, []);
+  const refreshRef = useRef(() => {
+    void call(false, true);
+  });
+  refreshRef.current = () => {
+    void call(false, true);
+  };
+  useEffect(() => {
+    if (!notify) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") refreshRef.current();
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [notify]);
   return (
     <section className="panel">
       <p>
@@ -142,7 +157,7 @@ export default function BudgetTools() {
               setNotify(permission === "granted");
               setStatus(
                 permission === "granted"
-                  ? "Notifications enabled for new alerts when you refresh this management page."
+                  ? "Notifications enabled for new alerts while this management page is open."
                   : "Notifications were not enabled.",
               );
             }}

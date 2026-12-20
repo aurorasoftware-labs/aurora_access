@@ -2,7 +2,20 @@ async function sendText(tab, mode, destination="/reader", selected="") {
   if(!tab?.id || !/^https?:/.test(tab.url||""))throw Error("Open a readable webpage first.");
   let content;
   if(selected)content={text:selected.trim().slice(0,100000),title:(tab.title||"Selected text").slice(0,120)};
-  else {const [capture]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:mode=>{const selection=window.getSelection()?.toString().trim()||"";const text=mode==="selected"?selection:(document.querySelector("article,main,[role=main]")||document.body).innerText;return {text:(text||"").trim().slice(0,100000),title:document.title.slice(0,120)};},args:[mode]});content=capture.result;}
+  else {const [capture]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:mode=>{
+    const excluded="input,textarea,select,button,form,[contenteditable],[role=textbox],script,style,nav,header,footer,aside,[hidden],[aria-hidden=true]";
+    const selection=window.getSelection();
+    if(mode==="selected"){
+      const anchor=selection?.anchorNode;const focus=selection?.focusNode;
+      const element=n=>n?.nodeType===1?n:n?.parentElement;
+      if(element(anchor)?.closest(excluded)||element(focus)?.closest(excluded))return {text:"",title:""};
+      return {text:(selection?.toString()||"").trim().slice(0,100000),title:document.title.slice(0,120)};
+    }
+    const root=document.querySelector("article,main,[role=main]")||document.body;
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let text="";let node;
+    while((node=walker.nextNode())&&text.length<100000){const parent=node.parentElement;if(!parent||parent.closest(excluded))continue;const style=getComputedStyle(parent);if(style.display==="none"||style.visibility==="hidden"||!parent.getClientRects().length)continue;const value=node.textContent?.trim();if(value)text+=value+"\n";}
+    return {text:text.trim().slice(0,100000),title:document.title.slice(0,120)};
+  },args:[mode]});content=capture.result;}
   if(!content?.text)throw Error("Select readable text first.");
   const token=crypto.randomUUID();const target=await chrome.tabs.create({url:"https://aurora-access.pages.dev"+destination+"#aurora-import="+token,active:false});
   await chrome.storage.session.set({[token]:{...content,destination,tabId:target.id,expires:Date.now()+60000}});

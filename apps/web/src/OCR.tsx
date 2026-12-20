@@ -1,5 +1,8 @@
+import { useFeatures } from "./enhancements/state";
+import { Link } from "react-router-dom";
 import { useState } from "react";
 export default function OCR({ onText }: { onText: (text: string) => void }) {
+  const { config } = useFeatures();
   const [status, setStatus] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -10,9 +13,10 @@ export default function OCR({ onText }: { onText: (text: string) => void }) {
       | Awaited<ReturnType<typeof import("tesseract.js").createWorker>>
       | undefined;
     try {
-      setStatus("Loading local English OCR engine…");
+      setStatus("Loading local OCR engine…");
       const { createWorker } = await import("tesseract.js");
-      worker = await createWorker("eng", 1, {
+      worker = await createWorker(config.ocrLanguage, 1, {
+        cacheMethod: "none",
         workerPath: "/ocr/worker.min.js",
         corePath: "/ocr/core",
         langPath: "/ocr/lang",
@@ -34,9 +38,12 @@ export default function OCR({ onText }: { onText: (text: string) => void }) {
   return (
     <section className="panel">
       <h2>Read a scanned page</h2>
+      <Link className="button" to="/reader/offline-languages">
+        Choose OCR language and offline packs
+      </Link>
       <p>
-        Local English OCR for image pages. No provider upload. Export scanned
-        PDF pages as images first.
+        Local OCR for image pages. No provider upload. Scanned PDFs can also be
+        opened directly in Reader.
       </p>
       <label>
         Scanned PNG or JPEG

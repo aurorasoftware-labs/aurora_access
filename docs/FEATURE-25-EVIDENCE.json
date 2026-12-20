@@ -1,0 +1,26 @@
+{
+  "recordedAt": "2026-12-20T09:26:49.815158+00:00",
+  "routes": 25,
+  "browser": {
+    "all25HeadingsAfterReload": true,
+    "backForward": true,
+    "docxDownloadInspected": {
+      "bytes": 9646,
+      "sourceText": true,
+      "Heading1": true,
+      "Heading2": true
+    }
+  },
+  "checks": {
+    "vitest": 22,
+    "centralMaintenance": 3,
+    "productionBuild": "passed"
+  },
+  "liveBookmarks": "LIVE-BOOKMARK-EVIDENCE.json",
+  "paidProviderCalls": 0,
+  "limits": [
+    "New provider and microphone flows were not all repeated live.",
+    "Extension installation and Windows signing require owner setup.",
+    "No owner role granted to an inferred account."
+  ]
+}
