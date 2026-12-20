@@ -1,3 +1,5 @@
+import { useFeatures } from "./enhancements/state";
+import { correctCaption } from "../../../packages/shared/enhancements";
 import { PersonalKeyHint, usePersonalProviders } from "./PersonalProviders";
 import { extractAudio } from "./audio";
 import { SaveButton } from "./Library";
@@ -6,23 +8,36 @@ import { subtitles, type Segment } from "../../../packages/shared";
 export default function Media({
   transfer,
   initialFile,
+  onFileChange,
 }: {
   transfer: (text: string, to: string) => void;
   initialFile?: File | null;
+  onFileChange?: (file: File | null) => void;
 }) {
+  const { config, setTimeline, timeline } = useFeatures();
   const { providers } = usePersonalProviders();
-  const [file, setFile] = useState<File | null>(initialFile ?? null);
+  const [file, setFile] = useState<File | null>(
+    initialFile ?? timeline.file ?? null,
+  );
   const [preview, setPreview] = useState("");
   const [consent, setConsent] = useState(false);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const [segments, setSegments] = useState<Segment[]>([]);
-  const [text, setText] = useState("");
+  const [segments, setSegments] = useState<Segment[]>(
+    initialFile && initialFile !== timeline.file ? [] : timeline.segments,
+  );
+  const [text, setText] = useState(
+    initialFile && initialFile !== timeline.file ? "" : timeline.text,
+  );
   const [time, setTime] = useState(0);
   const abort = useRef<AbortController | null>(null);
   const job = useRef<{ id: string; token: string } | null>(null);
   const [background, setBackground] = useState(false);
   const [credentialConsent, setCredentialConsent] = useState(false);
+  useEffect(() => {
+    setTimeline({ text, segments, file: file || undefined });
+    onFileChange?.(file);
+  }, [text, segments, file, setTimeline, onFileChange]);
   const timedValid =
     segments.length > 0 &&
     segments.every(
@@ -64,6 +79,7 @@ export default function Media({
         );
       data.append("file", upload);
       data.append("consent", "true");
+      data.append("vocabulary", config.vocabulary.join(", ").slice(0, 1000));
       const personal = providers.find(
         (p) => p.name === "groq" && p.key && p.audioModel,
       );
@@ -103,8 +119,13 @@ export default function Media({
             throw Error(state.error || state.status);
         }
       }
-      setText(output.text);
-      setSegments(output.segments);
+      setText(correctCaption(output.text, config.corrections));
+      setSegments(
+        output.segments.map((segment: Segment) => ({
+          ...segment,
+          text: correctCaption(segment.text, config.corrections),
+        })),
+      );
       setStatus("AI-generated transcript ready. Review for errors.");
     } catch (e) {
       setStatus(

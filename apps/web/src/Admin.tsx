@@ -1,8 +1,10 @@
+import OperationsOverview, { type Operations } from "./OperationsOverview";
 import { FeedbackList } from "./Feedback";
 import { useState } from "react";
 import { auth } from "./auth";
 import DemoManagement from "./DemoManagement";
 export default function Admin() {
+  const [operations, setOperations] = useState<Operations>();
   const [data, setData] = useState<unknown>(null);
   const [status, setStatus] = useState("");
   const [maintenance, setMaintenance] = useState(false);
@@ -33,6 +35,7 @@ export default function Admin() {
       const result = await r.json();
       if (!r.ok) throw Error(result.error);
       setData(result);
+      setOperations(result.operations);
       setMaintenance(Boolean(result.config?.maintenance));
       setAnnouncement(result.config?.announcement || "");
       setFlags(
@@ -66,6 +69,7 @@ export default function Admin() {
         <p role="status">{status}</p>
         {data !== null && (
           <>
+            <OperationsOverview snapshot={operations} />
             <FeedbackList admin />
             <fieldset>
               <legend>Feature availability</legend>

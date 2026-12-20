@@ -1,0 +1,68 @@
+{
+  "engineBytes": 45355916,
+  "engines": [
+    "/ocr/worker.min.js",
+    "/ocr/core/tesseract-core-lstm.js",
+    "/ocr/core/tesseract-core-lstm.wasm",
+    "/ocr/core/tesseract-core-lstm.wasm.js",
+    "/ocr/core/tesseract-core-relaxedsimd-lstm.js",
+    "/ocr/core/tesseract-core-relaxedsimd-lstm.wasm",
+    "/ocr/core/tesseract-core-relaxedsimd-lstm.wasm.js",
+    "/ocr/core/tesseract-core-relaxedsimd.js",
+    "/ocr/core/tesseract-core-relaxedsimd.wasm",
+    "/ocr/core/tesseract-core-relaxedsimd.wasm.js",
+    "/ocr/core/tesseract-core-simd-lstm.js",
+    "/ocr/core/tesseract-core-simd-lstm.wasm",
+    "/ocr/core/tesseract-core-simd-lstm.wasm.js",
+    "/ocr/core/tesseract-core-simd.js",
+    "/ocr/core/tesseract-core-simd.wasm",
+    "/ocr/core/tesseract-core-simd.wasm.js",
+    "/ocr/core/tesseract-core.js",
+    "/ocr/core/tesseract-core.wasm",
+    "/ocr/core/tesseract-core.wasm.js"
+  ],
+  "languages": [
+    {
+      "code": "eng",
+      "name": "English",
+      "path": "/ocr/lang/eng.traineddata.gz",
+      "bytes": 10923060
+    },
+    {
+      "code": "hin",
+      "name": "Hindi",
+      "path": "/ocr/lang/hin.traineddata.gz",
+      "bytes": 921573
+    },
+    {
+      "code": "mar",
+      "name": "Marathi",
+      "path": "/ocr/lang/mar.traineddata.gz",
+      "bytes": 1005998
+    },
+    {
+      "code": "guj",
+      "name": "Gujarati",
+      "path": "/ocr/lang/guj.traineddata.gz",
+      "bytes": 739431
+    },
+    {
+      "code": "tam",
+      "name": "Tamil",
+      "path": "/ocr/lang/tam.traineddata.gz",
+      "bytes": 1336232
+    },
+    {
+      "code": "tel",
+      "name": "Telugu",
+      "path": "/ocr/lang/tel.traineddata.gz",
+      "bytes": 1247949
+    },
+    {
+      "code": "ben",
+      "name": "Bengali",
+      "path": "/ocr/lang/ben.traineddata.gz",
+      "bytes": 549750
+    }
+  ]
+}

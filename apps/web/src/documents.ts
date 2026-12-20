@@ -3,10 +3,12 @@ export async function localOCR(
   image: ImageLike,
   status: (message: string) => void,
   signal?: AbortSignal,
+  language = "eng",
 ) {
   const { createWorker } = await import("tesseract.js");
   if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
-  const worker = await createWorker("eng", 1, {
+  const worker = await createWorker(language, 1, {
+    cacheMethod: "none",
     workerPath: "/ocr/worker.min.js",
     corePath: "/ocr/core",
     langPath: "/ocr/lang",
@@ -36,6 +38,7 @@ export async function extractDocument(
   file: File,
   status: (message: string) => void,
   signal?: AbortSignal,
+  language = "eng",
 ) {
   if (file.size > 5 * 1024 * 1024)
     throw Error("Files must be 5 MB or smaller.");
@@ -81,7 +84,7 @@ export async function extractDocument(
             canvasContext: canvas.getContext("2d")!,
             viewport,
           }).promise;
-          text = await localOCR(canvas, status, signal);
+          text = await localOCR(canvas, status, signal, language);
           canvas.width = 0;
           canvas.height = 0;
         }

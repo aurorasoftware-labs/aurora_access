@@ -1,8 +1,10 @@
+import { queueObservation } from "./operational";
+import type { DemoQuotaEnv } from "./demo-quota";
 import { protect, unprotect } from "./job-credentials";
 import { boundedBody } from "./body";
 import { transcribe } from "./media";
 import type { KV } from "./admin";
-export interface JobEnv {
+export interface JobEnv extends DemoQuotaEnv {
   STATE?: KV;
   MEDIA_QUEUE?: { send(value: unknown): Promise<void> };
   GROQ_API_KEY?: string;
@@ -14,6 +16,7 @@ type Job = {
   token: string;
   createdAt: number;
   filename?: string;
+  vocabulary?: string;
   type?: string;
   bytes?: string;
   credentials?: { iv: string; data: string };
@@ -94,6 +97,7 @@ export async function jobs(req: Request, env: JobEnv) {
       status: "queued",
       token,
       createdAt: Date.now(),
+      vocabulary: String(data.get("vocabulary") || "").slice(0, 1000),
       filename: "media." + (file.name.split(".").pop() || "bin"),
       type: file.type,
       bytes: btoa(binary),
@@ -101,7 +105,17 @@ export async function jobs(req: Request, env: JobEnv) {
     await env.STATE.put("job:" + id, JSON.stringify(job), {
       expirationTtl: 1800,
     });
-    await env.MEDIA_QUEUE.send({ id });
+    await queueObservation(env, id, "queued", job.createdAt);
+    try {
+      await env.MEDIA_QUEUE.send({ id });
+    } catch {
+      await env.STATE.delete("job:" + id);
+      await queueObservation(env, id, "failed", job.createdAt);
+      return Response.json(
+        { error: "The queue could not accept the job. Please try again." },
+        { status: 503 },
+      );
+    }
     return Response.json(
       { id, token, status: "queued", expiresIn: 1800 },
       { status: 202 },
@@ -129,6 +143,7 @@ export async function jobs(req: Request, env: JobEnv) {
       }),
       { expirationTtl: 1800 },
     );
+    await queueObservation(env, id, "cancelled", job.createdAt);
     return Response.json({ status: "cancelled" });
   }
   return Response.json({
@@ -162,10 +177,12 @@ export async function consume(
       continue;
     }
     try {
+      await queueObservation(env, msg.body.id, "processing", job.createdAt);
       const data = new FormData();
       const bytes = Uint8Array.from(atob(job.bytes), (c) => c.charCodeAt(0));
       data.append("file", new File([bytes], job.filename!, { type: job.type }));
       data.append("consent", "true");
+      data.append("vocabulary", job.vocabulary || "");
       if (!job.credentials || !env.JOB_CREDENTIAL_KEY)
         throw Error("Job credentials unavailable.");
       const personal = JSON.parse(
@@ -191,9 +208,16 @@ export async function consume(
           }),
           { expirationTtl: 1800 },
         );
+      await queueObservation(
+        env,
+        msg.body.id,
+        latest.status === "cancelled" ? "cancelled" : "complete",
+        job.createdAt,
+      );
       msg.ack();
     } catch {
       if (msg.attempts < 3) {
+        await queueObservation(env, msg.body.id, "queued", job.createdAt);
         msg.retry();
         continue;
       }
@@ -208,6 +232,7 @@ export async function consume(
         }),
         { expirationTtl: 1800 },
       );
+      await queueObservation(env, msg.body.id, "failed", job.createdAt);
       msg.ack();
     }
   }

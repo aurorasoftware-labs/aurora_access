@@ -1,3 +1,5 @@
+import { manageBudget, publicDemoBudget } from "../apps/api/demo-budget";
+import { operationalSnapshot, queueObservation } from "../apps/api/operational";
 import { afterEach, expect, test } from "vitest";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
@@ -23,9 +25,23 @@ function environment() {
       "utf8",
     ),
   );
+  db.exec(
+    readFileSync(
+      new URL("../migrations/0002_queue_observations.sql", import.meta.url),
+      "utf8",
+    ),
+  );
+  db.exec(
+    readFileSync(
+      new URL("../migrations/0003_demo_budgets.sql", import.meta.url),
+      "utf8",
+    ),
+  );
   function prepare(sql: string, values: unknown[] = []) {
     return {
       bind: (...args: unknown[]) => prepare(sql, args),
+      first: async () => db.prepare(sql).get(...(values as [])) || null,
+      run: async () => db.prepare(sql).run(...(values as [])),
       all: async () => ({ results: db.prepare(sql).all(...(values as [])) }),
       execute: () => ({ results: db.prepare(sql).all(...(values as [])) }),
     };
@@ -160,4 +176,62 @@ test("API blocks exhaustion and unauthenticated management without invoking prov
   expect((await api.fetch(request("/api/admin/demo"), runtime)).status).toBe(
     401,
   );
+});
+
+test("queue statistics expose aggregate states and omit expired observations and job identities", async () => {
+  const { env, db } = environment();
+  await queueObservation(
+    env,
+    "synthetic-private-job-id",
+    "processing",
+    Date.now(),
+  );
+  expect((await operationalSnapshot(env)).queue).toMatchObject([
+    { status: "processing", count: 1 },
+  ]);
+  await queueObservation(
+    env,
+    "synthetic-private-job-id",
+    "complete",
+    Date.now(),
+  );
+  const snapshot = await operationalSnapshot(env);
+  expect(snapshot.queue).toMatchObject([{ status: "complete", count: 1 }]);
+  expect(JSON.stringify(snapshot)).not.toContain("synthetic-private-job-id");
+  db.prepare("UPDATE queue_observations SET expiresAt=0").run();
+  expect((await operationalSnapshot(env)).queue).toEqual([]);
+});
+
+test("daily budget is atomic across networks and never consumes a denied network balance", async () => {
+  const { env, db } = environment();
+  db.prepare(
+    "UPDATE demo_budget_settings SET dailyLimit=3,alertPercent=50",
+  ).run();
+  const ids = Array.from(
+    { length: 20 },
+    (_, i) => "demo_" + i.toString(16).padStart(32, "0"),
+  );
+  const results = await Promise.all(ids.map((id) => reserveDemo(env, id)));
+  expect(results.filter((result) => result.allowed)).toHaveLength(3);
+  for (let i = 3; i < ids.length; i++)
+    expect((await demoQuota(env, ids[i])).remaining).toBe(10);
+  expect((await publicDemoBudget(env)).available).toBe(false);
+  expect(db.prepare("SELECT used FROM demo_budget_days").get()?.used).toBe(3);
+  expect(
+    db.prepare("SELECT COUNT(*) AS count FROM demo_budget_alerts").get()?.count,
+  ).toBe(1);
+  const response = await manageBudget(
+    new Request("https://example.test/api/admin/budget", {
+      method: "POST",
+      body: JSON.stringify({ dailyLimit: 5, alertPercent: 80, paused: false }),
+    }),
+    env,
+    "synthetic-manager",
+  );
+  expect(response.status).toBe(200);
+  expect((await publicDemoBudget(env)).available).toBe(true);
+  expect((await reserveDemo(env, ids[4])).allowed).toBe(true);
+  db.prepare("UPDATE demo_budget_settings SET paused=1").run();
+  expect((await reserveDemo(env, ids[5])).allowed).toBe(false);
+  expect((await demoQuota(env, ids[5])).remaining).toBe(10);
 });

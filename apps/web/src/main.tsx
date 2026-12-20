@@ -1,3 +1,4 @@
+import { FeatureProvider } from "./enhancements/state";
 import { PersonalProviderContext } from "./PersonalProviders";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -6,7 +7,9 @@ import "./style.css";
 createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
     <PersonalProviderContext>
-      <App />
+      <FeatureProvider>
+        <App />
+      </FeatureProvider>
     </PersonalProviderContext>
   </BrowserRouter>,
 );

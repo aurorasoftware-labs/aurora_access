@@ -1,3 +1,5 @@
+import { publicDemoBudget } from "./demo-budget";
+import { speechExport } from "./speech";
 import {
   demoIdentity,
   demoQuota,
@@ -31,6 +33,7 @@ type Env = OwnerProviderEnv &
     ALLOWED_ORIGIN: string;
     STATE?: KV;
     FIREBASE_PROJECT_ID?: string;
+    FIREBASE_METRICS_SERVICE_ACCOUNT?: string;
     MEDIA_QUEUE?: { send(value: unknown): Promise<void> };
     PROVIDERS?: string;
     GROQ_API_KEY?: string;
@@ -48,7 +51,20 @@ const schema = z.object({
   text: z.string().max(40000).default(""),
   image: z.string().max(7000000).optional(),
   mode: z.string().max(100).default("Quick description"),
+  format: z
+    .enum([
+      "rewrite",
+      "takeaways",
+      "glossary",
+      "steps",
+      "flashcards",
+      "quiz",
+      "qa",
+      "dictionary",
+    ])
+    .default("rewrite"),
   language: z.string().max(60).default("English"),
+  question: z.string().max(2000).optional(),
   consent: z.literal(true),
   providers: z
     .array(
@@ -76,20 +92,38 @@ export async function route(
     if (c && c.until > Date.now()) continue;
     try {
       await verifyModel(p, model, input.operation === "vision", fetcher);
+      const structuredInstruction: Record<string, string> = {
+        flashcards:
+          'Create six useful study flashcards using only the source. Return strict JSON {"cards":[{"question":"...","answer":"..."}]}. Answers must preserve qualifications.',
+        quiz: 'Create four multiple-choice comprehension questions using only the source. Return strict JSON {"questions":[{"question":"...","options":["...","...","...","..."],"correct":0,"explanation":"..."}]}. correct is the zero-based option index.',
+        qa: 'Answer the user question using only the supplied source. Return strict JSON {"answer":"...","citations":[{"quote":"exact source excerpt"}]}. Cite exact, nonempty source excerpts. If the source does not answer it, say so and return an empty citations array.',
+        dictionary:
+          "Explain the requested word in the supplied context in clear language. State uncertainty. Do not invent a meaning unsupported by context.",
+      };
       const instruction =
-        input.operation === "vision"
-          ? `Describe observed visual information. Mode: ${input.mode}. Do not identify people or infer sensitive traits. Express uncertainty. Extract visible text if requested.`
-          : input.operation === "translate"
-            ? `Translate into ${input.language}, preserving meaning.`
-            : input.operation === "summary"
-              ? "Summarise accurately without adding claims."
-              : `Simplify in ${input.mode} language, preserving meaning and explaining terminology.`;
+        input.operation === "simplify" && structuredInstruction[input.format]
+          ? structuredInstruction[input.format]
+          : input.operation === "vision"
+            ? `Describe observed visual information. Mode: ${input.mode}. Do not identify people or infer sensitive traits. Express uncertainty. Extract visible text if requested.`
+            : input.operation === "translate"
+              ? `Translate into ${input.language}, preserving meaning.`
+              : input.operation === "summary"
+                ? "Summarise accurately without adding claims."
+                : input.format === "glossary"
+                  ? `Create a glossary of unfamiliar terms found in the source. Use term — plain-language definition pairs in ${input.mode} language. Do not invent terms or claim definitions unsupported by the context.`
+                  : input.format === "takeaways"
+                    ? `Extract the key takeaways as a short bulleted list in ${input.mode} language. Preserve qualifications and source meaning.`
+                    : input.format === "steps"
+                      ? `Explain the source step by step in ${input.mode} language, using numbered steps. Distinguish described processes from instructions and do not invent missing steps.`
+                      : `Simplify in ${input.mode} language, preserving meaning and explaining terminology. Break long passages into readable sections.`;
       const content = input.image
         ? [
             { type: "text", text: input.text || "Describe this image." },
             { type: "image_url", image_url: { url: input.image } },
           ]
-        : input.text;
+        : input.question
+          ? JSON.stringify({ source: input.text, question: input.question })
+          : input.text;
       const response = await completionFetch(
         endpoint(p) + "/chat/completions",
         {
@@ -122,6 +156,62 @@ export async function route(
       const text = data.choices?.[0]?.message?.content;
       if (typeof text !== "string" || !text.trim())
         throw Error("Invalid response");
+      if (
+        ["flashcards", "quiz", "qa"].includes(input.format) &&
+        input.operation === "simplify"
+      ) {
+        const json = JSON.parse(
+          text
+            .trim()
+            .replace(/^```(?:json)?\s*/i, "")
+            .replace(/\s*```$/, ""),
+        );
+        if (input.format === "flashcards")
+          z.object({
+            cards: z
+              .array(
+                z.object({
+                  question: z.string().min(1).max(1000),
+                  answer: z.string().min(1).max(3000),
+                }),
+              )
+              .min(1)
+              .max(12),
+          }).parse(json);
+        if (input.format === "quiz")
+          z.object({
+            questions: z
+              .array(
+                z.object({
+                  question: z.string().min(1).max(1000),
+                  options: z.array(z.string().min(1).max(1000)).length(4),
+                  correct: z.number().int().min(0).max(3),
+                  explanation: z.string().max(3000),
+                }),
+              )
+              .min(1)
+              .max(8),
+          }).parse(json);
+        if (input.format === "qa") {
+          const answer = z
+            .object({
+              answer: z.string().min(1).max(6000),
+              citations: z
+                .array(z.object({ quote: z.string().min(1).max(2000) }))
+                .max(10),
+            })
+            .parse(json);
+          const source = input.text.replace(/\s+/g, " ");
+          if (
+            answer.citations.some(
+              (c) => !source.includes(c.quote.replace(/\s+/g, " ")),
+            )
+          )
+            throw Error("Unverified source quotation");
+        }
+        circuits.delete(p.name);
+        return { text: JSON.stringify(json), provider: p.name };
+      }
       circuits.delete(p.name);
       return { text, provider: p.name };
     } catch {
@@ -172,7 +262,10 @@ export default {
     if (origin && permitted) headers["Access-Control-Allow-Origin"] = origin;
     if (
       req.method !== "OPTIONS" &&
-      (path === "/api/admin" || path === "/api/admin/demo")
+      (path === "/api/admin" ||
+        path === "/api/admin/demo" ||
+        path === "/api/admin/users" ||
+        path === "/api/admin/budget")
     ) {
       if (req.method === "POST" && !permitted)
         return reply({ error: "Origin not allowed" }, 403);
@@ -193,6 +286,7 @@ export default {
     if (path === "/api/demo/quota" && req.method === "GET") {
       try {
         return reply({
+          budget: await publicDemoBudget(env),
           quota: quotaDetails(
             await demoQuota(env, await demoIdentity(req, env)),
           ),
@@ -211,6 +305,7 @@ export default {
         "/api/demo",
         "/api/process",
         "/api/transcribe",
+        "/api/speech",
         "/api/web",
         "/api/web-html",
         "/api/jobs",
@@ -268,7 +363,11 @@ export default {
           req,
           env,
           (providers, input) =>
-            route(providers, input, monitoredFetch(env.STATE)),
+            route(
+              providers,
+              { ...input, format: "rewrite" },
+              monitoredFetch(env.STATE),
+            ),
           async () => {
             const reservation = await reserveDemo(env, id);
             quota = reservation.quota;
@@ -277,11 +376,16 @@ export default {
               : reply(
                   {
                     error:
-                      "Your demo allowance is finished. Request more usage on WhatsApp.",
-                    code: "DEMO_EXHAUSTED",
+                      reservation.reason === "daily"
+                        ? "The shared daily demo budget is paused or exhausted. Try again after its UTC reset or contact the owner."
+                        : "Your demo allowance is finished. Request more usage on WhatsApp.",
+                    code:
+                      reservation.reason === "daily"
+                        ? "DEMO_DAILY_CAP"
+                        : "DEMO_EXHAUSTED",
                     quota: quotaDetails(quota),
                   },
-                  403,
+                  reservation.reason === "daily" ? 429 : 403,
                 );
           },
         );
@@ -303,6 +407,17 @@ export default {
       }
     }
     if (path === "/api/jobs") {
+      if (req.method === "POST") {
+        const jobConfig = JSON.parse((await env.STATE?.get("config")) || "{}");
+        if (jobConfig.maintenance || jobConfig.flags?.media === false)
+          return reply(
+            {
+              error:
+                "New media jobs are temporarily disabled. Existing jobs can still be checked or cancelled.",
+            },
+            503,
+          );
+      }
       const r = await jobs(req, env);
       for (const [k, v] of Object.entries(headers)) r.headers.set(k, v);
       return r;
@@ -322,6 +437,15 @@ export default {
         },
         503,
       );
+    if (
+      (path === "/api/transcribe" && config.flags?.media === false) ||
+      (["/api/web", "/api/web-html"].includes(path) &&
+        config.flags?.web === false)
+    )
+      return reply(
+        { error: "This feature is temporarily disabled by the administrator." },
+        503,
+      );
     if (path === "/api/web" || path === "/api/web-html") {
       try {
         const raw = new TextDecoder().decode(await boundedBody(req, 4000));
@@ -335,6 +459,22 @@ export default {
         );
       } catch (e) {
         return reply({ error: (e as Error).message }, 400);
+      }
+    }
+    if (path === "/api/speech") {
+      try {
+        const response = await speechExport(req);
+        for (const [k, v] of Object.entries(headers))
+          if (k !== "Content-Type") response.headers.set(k, v);
+        return response;
+      } catch {
+        return reply(
+          {
+            error:
+              "Speech export failed. Check your personal Groq key and retry.",
+          },
+          503,
+        );
       }
     }
     if (path === "/api/transcribe") {

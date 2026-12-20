@@ -40,7 +40,7 @@ sequenceDiagram
  Browser->>Firebase: Email/password or Google sign-in
  Firebase-->>Browser: Auth session
  Browser->>Firebase: Verify email / reset password / delete own account
- Note over Browser,Firebase: No privileged API routes or administrative claims exist
+ Note over Browser,Firebase: Worker verifies Firebase JWT and scoped admin/demoManager claims before management actions
 ```
 
 ```mermaid
@@ -55,3 +55,6 @@ stateDiagram-v2
 ```
 
 No persistent upload storage, server-side sessions, content logs or privileged administrative actions. Third-party retention policies still apply. Local filenames and AI outputs are treated as plain data; React escapes displayed content. Static HTML audit parses inert markup; it never mounts supplied HTML.
+
+
+The browser text bridge uses explicit active-tab access and a single-use, destination-tab-bound transfer through extension session storage. It sends plain text to the Aurora browser workspace; external AI processing still requires the ordinary consent and personal-key flow. Built service-worker precaching includes initial code/styles, while APIs, uploads and private cloud records remain outside its cache.

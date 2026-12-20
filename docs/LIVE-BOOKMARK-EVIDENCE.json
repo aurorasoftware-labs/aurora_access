@@ -1,0 +1,31 @@
+{
+  "at": "2026-12-20T08:51:11.402Z",
+  "project": "asl-aurora-access",
+  "evidence": [
+    {
+      "check": "own bookmark creation",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "check": "own bookmark read",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "check": "other account denied",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "out-of-range position rejected",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "own synthetic bookmark cleanup",
+      "status": 200,
+      "pass": true
+    }
+  ]
+}
