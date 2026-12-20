@@ -59,3 +59,7 @@ For Windows signing, optional GitHub Actions secrets are `WINDOWS_SIGNING_PFX_B6
 `/speech/export` uses the visitor's personal Groq key to generate English WAV audio (maximum 200 characters per request). Owner secrets are never used for arbitrary visitor text. Voice choices are preconfigured.
 
 `/management/budgets` lets verified `admin` or `demoManager` accounts set the shared daily request limit, alert percentage and pause state. The deployed default is 100 attempts per UTC day, in addition to 10 attempts per network. Failed provider attempts count after reservation. This is a request cap, not a monetary spending limit. Apply migration `0003_demo_budgets.sql` for new installations. No additional provider secrets are needed.
+
+## First-account setup
+
+New accounts and accounts without a completed setup profile go through `/welcome`. Add Groq/OpenRouter/Gemini keys in the AI connections step; model defaults are already filled. Keys are optional for local tools, remain only in tab memory, and are excluded from profile, cloud preferences and exports. Reloading or changing accounts clears them; re-enter them under account connections when needed. Setup saves display/language/speech/caption preferences and a private name/purpose profile. No credits are spent just by entering a key.

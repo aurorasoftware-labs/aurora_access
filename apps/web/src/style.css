@@ -1185,3 +1185,4 @@ input[type="checkbox"] {
   border: 2px solid var(--accent);
   border-radius: 12px;
 }
+.communication-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin:1rem 0}.phrase-button{width:100%;min-height:110px;font-size:1.4em;white-space:normal}.easy-read{font-size:1.25em;line-height:2;min-height:400px}.reading-guide{font-size:1.25em;line-height:2.2;white-space:pre-wrap;padding:1rem;max-width:70ch}.syllable-alt{background:var(--panel,#eef3f8);text-decoration:underline;text-decoration-color:#168995}.table-scroll{overflow:auto}.table-scroll th,.table-scroll td{border:1px solid #8d9db1;padding:.5rem}.active-cell{outline:3px solid #168995}.caption-display{min-height:65vh;color:white;padding:2rem;line-height:1.5;white-space:pre-wrap}.caption-display h2{font-size:.5em}.caption-display button{font-size:16px}.panel progress{width:100%;accent-color:#168995}.panel dt{font-weight:700}.panel dd{margin-bottom:.5rem}
