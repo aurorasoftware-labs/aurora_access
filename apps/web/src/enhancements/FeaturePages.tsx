@@ -1,3 +1,6 @@
+import { finalRoutes } from "../finish/core";
+import { useWorkbench } from "../finish/state";
+import { visibleTool } from "../finish/navigation";
 import { additionalRoutes } from "../advanced/core";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -39,9 +42,15 @@ const groupNames: Record<string, string> = {
   community: "Community",
 };
 export function ToolDirectory() {
+  const { ui, saveUI } = useWorkbench();
   const [query, setQuery] = useState("");
-  const selected = [...enhancementRoutes, ...additionalRoutes].filter(
+  const selected = [
+    ...enhancementRoutes,
+    ...additionalRoutes,
+    ...finalRoutes.map(([url, title]) => [url, title, "Workspace"] as const),
+  ].filter(
     ([url, title, group]) =>
+      visibleTool(url, ui.chosen, ui.simple) &&
       `${url} ${title} ${group}`.toLowerCase().includes(query.toLowerCase()),
   );
   return (
@@ -67,14 +76,36 @@ export function ToolDirectory() {
           />
         </label>
         <p role="status">{selected.length} tools</p>
+        {ui.simple && (
+          <button onClick={() => saveUI({ ...ui, simple: false })}>
+            Show every tool
+          </button>
+        )}
       </section>
       <div className="feature-directory">
         {selected.map(([url, title, group]) => (
-          <Link className="panel feature-link" key={url} to={url}>
-            <span className="eyebrow">{groupNames[group] || group}</span>
-            <h2>{title}</h2>
-            <p>{url}</p>
-          </Link>
+          <article className="panel feature-link" key={url}>
+            <Link to={url}>
+              <span className="eyebrow">{groupNames[group] || group}</span>
+              <h2>{title}</h2>
+              <p>{url}</p>
+            </Link>
+            <button
+              aria-pressed={ui.favourites.includes(url)}
+              onClick={() =>
+                saveUI({
+                  ...ui,
+                  favourites: ui.favourites.includes(url)
+                    ? ui.favourites.filter((p) => p !== url)
+                    : [...ui.favourites, url],
+                })
+              }
+            >
+              {ui.favourites.includes(url)
+                ? "Remove favourite"
+                : "Add favourite"}
+            </button>
+          </article>
         ))}
       </div>
     </>

@@ -1,3 +1,4 @@
+import { useWorkbench } from "../finish/state";
 import { useState } from "react";
 import { Source, Export, type AdvancedProps } from "./common";
 import { useLocal, useMessage, localKey } from "./local";
@@ -25,6 +26,7 @@ export default function Privacy({
   const { setProviders } = usePersonalProviders();
   const { setTimeline, setStudy } = useFeatures();
   const m = useMessage();
+  const { clear } = useWorkbench();
   if (path === "/privacy/redact")
     return (
       <section className="panel">
@@ -231,6 +233,7 @@ export default function Privacy({
           setText("");
           setTimeline({ text: "", segments: [] });
           setStudy({});
+          clear();
           m.setMessage("Workspace source, transcript and study state cleared.");
         }}
       >

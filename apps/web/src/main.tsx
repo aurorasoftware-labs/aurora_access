@@ -1,3 +1,4 @@
+import { WorkbenchProvider } from "./finish/state";
 import { FeatureProvider } from "./enhancements/state";
 import { PersonalProviderContext } from "./PersonalProviders";
 import { createRoot } from "react-dom/client";
@@ -8,7 +9,9 @@ createRoot(document.getElementById("root")!).render(
   <BrowserRouter>
     <PersonalProviderContext>
       <FeatureProvider>
-        <App />
+        <WorkbenchProvider>
+          <App />
+        </WorkbenchProvider>
       </FeatureProvider>
     </PersonalProviderContext>
   </BrowserRouter>,

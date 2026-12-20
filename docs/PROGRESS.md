@@ -15,7 +15,8 @@
 - [x] Native Windows compilation, focused-control shortcut, distribution checksums and optional signing pipeline.
 - [x] All 25 additions with dedicated routes, searchable tools directory and browser history support (see FEATURE-25-PROGRESS.md).
 - [x] 35 further tools and guided account setup (FEATURE-35-PROGRESS.md).
-- [x] Current production build, 37 focused checks and 3 central-maintenance checks and zero reported production dependency advisories.
+- [x] Final 14 features implemented and scope frozen (FINAL-14-PROGRESS.md).
+- [x] Current production build, 50 focused checks and 3 central-maintenance checks and zero reported production dependency advisories.
 - [x] Previous live functional verification: user reported all flows working on 2026-12-19. This is user acceptance, separate from assistant-run evidence.
 
 ## External activation / distribution
