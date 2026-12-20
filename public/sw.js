@@ -9,7 +9,7 @@ self.addEventListener("activate", event => {
 });
 self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  if (event.request.method !== "GET" || url.origin !== location.origin || (url.pathname.startsWith("/api/") || url.pathname.startsWith("/__asl/"))) return;
   if (event.request.mode === "navigate") {
     event.respondWith(fetch(event.request).catch(async () => (await caches.open(CACHE)).match("/")).then(response => response || new Response("Reconnect once to prepare Aurora Access for offline use.", { status: 503 })));
     return;
