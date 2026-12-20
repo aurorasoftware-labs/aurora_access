@@ -3,10 +3,12 @@ export async function localOCR(
   image: ImageLike,
   status: (message: string) => void,
   signal?: AbortSignal,
+  language = "eng",
 ) {
   const { createWorker } = await import("tesseract.js");
   if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
-  const worker = await createWorker("eng", 1, {
+  const worker = await createWorker(language, 1, {
+    cacheMethod: "none",
     workerPath: "/ocr/worker.min.js",
     corePath: "/ocr/core",
     langPath: "/ocr/lang",

@@ -140,6 +140,7 @@ test("extension transfer is bound to the destination tab and can be claimed only
     },
     tabs: { onRemoved: { addListener: () => {} } },
     alarms: { onAlarm: { addListener: () => {} } },
+    contextMenus: { onClicked: { addListener: () => {} } },
   };
   vm.runInNewContext(
     readFileSync("apps/browser-extension/background.js", "utf8"),

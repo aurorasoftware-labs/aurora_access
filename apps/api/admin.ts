@@ -1,3 +1,4 @@
+import { manageBudget } from "./demo-budget";
 import { operationalSnapshot } from "./operational";
 import { firebaseUserCount, type FirebaseMetricsEnv } from "./firebase-metrics";
 import { boundedBody } from "./body";
@@ -39,7 +40,10 @@ export async function admin(
       audience: env.FIREBASE_PROJECT_ID,
       algorithms: ["RS256"],
     });
-    const managingDemo = new URL(req.url).pathname === "/api/admin/demo";
+    const managementPath = new URL(req.url).pathname;
+    const managingDemo = ["/api/admin/demo", "/api/admin/budget"].includes(
+      managementPath,
+    );
     const permitted =
       payload.admin === true || (managingDemo && payload.demoManager === true);
     if (!permitted || !payload.sub)
@@ -51,7 +55,10 @@ export async function admin(
         }),
         { status: 403 },
       );
-    if (managingDemo) return await manageDemo(req, env, payload.sub);
+    if (managingDemo)
+      return await (managementPath === "/api/admin/budget"
+        ? manageBudget(req, env, payload.sub)
+        : manageDemo(req, env, payload.sub));
     if (new URL(req.url).pathname === "/api/admin/users") {
       if (req.method !== "GET")
         return Response.json({ error: "Method not allowed" }, { status: 405 });

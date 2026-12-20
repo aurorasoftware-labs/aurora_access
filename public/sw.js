@@ -17,7 +17,7 @@ self.addEventListener("fetch", event => {
   // Only static code and OCR engines; never user uploads, cloud records or API responses.
   if (PRECACHE.includes(url.pathname) || url.pathname.startsWith("/assets/") || url.pathname.startsWith("/ocr/")) {
     event.respondWith(caches.open(CACHE).then(async cache => {
-      const stored = await cache.match(event.request);
+      const stored = await caches.match(event.request);
       if (stored) return stored;
       const response = await fetch(event.request);
       if (response.ok && response.type === "basic") await cache.put(event.request, response.clone());

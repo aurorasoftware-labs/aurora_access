@@ -7,7 +7,7 @@ if (transferToken) {
     if (!payload?.text) return;
     let attempts = 0;
     const nonce = crypto.randomUUID();
-    const deliver = () => window.postMessage({ type: "AURORA_BROWSER_TEXT", nonce, text: payload.text, title: payload.title }, location.origin);
+    const deliver = () => window.postMessage({ type: "AURORA_BROWSER_TEXT", nonce, text: payload.text, title: payload.title, destination: payload.destination }, location.origin);
     const timer = setInterval(() => { if (++attempts > 20) { clearInterval(timer); window.removeEventListener("message", acknowledged); } else deliver(); }, 300);
     function acknowledged(event) { if (event.source === window && event.origin === location.origin && event.data?.type === "AURORA_BROWSER_TEXT_ACK" && event.data.nonce === nonce) { clearInterval(timer); window.removeEventListener("message", acknowledged); } }
     window.addEventListener("message", acknowledged);

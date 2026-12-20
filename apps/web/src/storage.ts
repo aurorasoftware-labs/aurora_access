@@ -58,7 +58,7 @@ export async function removeItem(kind: string, id: string) {
 }
 export async function clearAccountData() {
   const { sdk, db, uid } = await database();
-  for (const name of ["saved", "history", "feedback"]) {
+  for (const name of ["saved", "history", "feedback", "bookmarks"]) {
     while (true) {
       const snapshot = await sdk.getDocs(
         sdk.query(sdk.collection(db, "users", uid, name), sdk.limit(100)),

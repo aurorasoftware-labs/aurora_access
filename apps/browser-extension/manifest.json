@@ -3,7 +3,7 @@
   "name": "Aurora Access — Read this page",
   "version": "0.1.0",
   "description": "Send selected text or the visible article to Aurora Reader after an explicit click. No screenshots or background capture.",
-  "permissions": ["activeTab", "scripting", "storage", "alarms"],
+  "permissions": ["activeTab", "scripting", "storage", "alarms", "contextMenus"],
   "host_permissions": ["https://aurora-access.pages.dev/*"],
   "action": { "default_popup": "popup.html", "default_title": "Read with Aurora Access" },
   "background": { "service_worker": "background.js" },

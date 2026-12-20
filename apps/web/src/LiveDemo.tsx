@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 type Quota = { id: string; remaining: number; contact: string };
 export default function LiveDemo() {
+  const [dailyBlocked, setDailyBlocked] = useState(false);
   const [quota, setQuota] = useState<Quota | null>(null);
   const [sample, setSample] = useState("vision");
   const [consent, setConsent] = useState(false);
@@ -15,6 +16,7 @@ export default function LiveDemo() {
       const data = await response.json();
       if (!response.ok) throw Error(data.error);
       setQuota(data.quota);
+      setDailyBlocked(data.budget?.available === false);
     } catch {
       setStatus(
         "Demo allowance could not be loaded. Please refresh the allowance to try again.",
@@ -39,6 +41,7 @@ export default function LiveDemo() {
       });
       const data = await response.json();
       if (data.quota) setQuota(data.quota);
+      if (data.code === "DEMO_DAILY_CAP") setDailyBlocked(true);
       if (!response.ok) throw Error(data.error);
       setResult(data.text);
       setStatus(data.source + " Review the result for accuracy.");
@@ -68,6 +71,13 @@ export default function LiveDemo() {
       {quota && (
         <p className="demo-access-id">
           Demo access ID: <code>{quota.id}</code>
+        </p>
+      )}
+      {dailyBlocked && (
+        <p role="status">
+          The shared daily demo budget is paused or exhausted. Individual
+          allowances are preserved. Refresh after the UTC day resets or the
+          owner changes its budget.
         </p>
       )}
       {quota?.remaining === 0 && (
@@ -142,7 +152,9 @@ export default function LiveDemo() {
       <div className="actions">
         <button
           className="primary"
-          disabled={!consent || busy || !quota || quota.remaining === 0}
+          disabled={
+            !consent || busy || !quota || quota.remaining === 0 || dailyBlocked
+          }
           onClick={run}
         >
           {busy ? "Processing live…" : "Run live demo"}

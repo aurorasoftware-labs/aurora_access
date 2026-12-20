@@ -65,23 +65,40 @@ export async function demoQuota(
 export async function reserveDemo(
   env: DemoQuotaEnv,
   id: string,
-): Promise<{ quota: DemoQuota; allowed: boolean }> {
-  if (!env.DEMO_DB) throw Error("Demo usage storage is unavailable.");
-  const now = new Date().toISOString();
-  const results = await env.DEMO_DB.batch<DemoQuota>([
+): Promise<{
+  quota: DemoQuota;
+  allowed: boolean;
+  reason: "network" | "daily";
+}> {
+  if (!env.DEMO_DB) throw Error("Demo usage storage unavailable");
+  const now = new Date().toISOString(),
+    day = now.slice(0, 10),
+    reservation = crypto.randomUUID();
+  const results = await env.DEMO_DB.batch([
     env.DEMO_DB.prepare(
-      "INSERT OR IGNORE INTO demo_quotas (id, remaining, used, createdAt, updatedAt) VALUES (?, 10, 0, ?, ?)",
+      "INSERT OR IGNORE INTO demo_quotas (id,remaining,used,createdAt,updatedAt) VALUES (?,10,0,?,?)",
     ).bind(id, now, now),
     env.DEMO_DB.prepare(
-      "UPDATE demo_quotas SET remaining = remaining - 1, used = used + 1, updatedAt = ? WHERE id = ? AND remaining > 0 RETURNING id, remaining, used, updatedAt",
-    ).bind(now, id),
+      "INSERT OR IGNORE INTO demo_budget_days(day,used) VALUES(?,0)",
+    ).bind(day),
     env.DEMO_DB.prepare(
-      "SELECT id, remaining, used, updatedAt FROM demo_quotas WHERE id = ?",
+      "UPDATE demo_budget_days SET used=used+1,lastReservation=? WHERE day=? AND used<(SELECT dailyLimit FROM demo_budget_settings WHERE id=1) AND (SELECT paused FROM demo_budget_settings WHERE id=1)=0 AND EXISTS(SELECT 1 FROM demo_quotas WHERE id=? AND remaining>0) RETURNING used",
+    ).bind(reservation, day, id),
+    env.DEMO_DB.prepare(
+      "UPDATE demo_quotas SET remaining=remaining-1,used=used+1,updatedAt=? WHERE id=? AND remaining>0 AND EXISTS(SELECT 1 FROM demo_budget_days WHERE day=? AND lastReservation=?) RETURNING id",
+    ).bind(now, id, day, reservation),
+    env.DEMO_DB.prepare(
+      "SELECT id,remaining,used,updatedAt FROM demo_quotas WHERE id=?",
     ).bind(id),
+    env.DEMO_DB.prepare(
+      "INSERT OR IGNORE INTO demo_budget_alerts(day,used,dailyLimit,at) SELECT d.day,d.used,s.dailyLimit,? FROM demo_budget_days d JOIN demo_budget_settings s ON s.id=1 WHERE d.day=? AND s.dailyLimit>0 AND d.used*100>=s.dailyLimit*s.alertPercent",
+    ).bind(now, day),
   ]);
+  const quota = results[4].results[0] as unknown as DemoQuota;
   return {
-    allowed: results[1].results.length === 1,
-    quota: results[2].results[0],
+    allowed: results[3].results.length === 1,
+    quota,
+    reason: quota.remaining === 0 ? "network" : "daily",
   };
 }
 export async function manageDemo(

@@ -1,0 +1,12 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { gzipSync } from "node:zlib";
+const languages={eng:"English",hin:"Hindi",mar:"Marathi",guj:"Gujarati",tam:"Tamil",tel:"Telugu",ben:"Bengali"};
+await fs.mkdir("public/ocr/lang",{recursive:true});
+const results=await Promise.allSettled(Object.entries(languages).map(async([code,name])=>{const target=`public/ocr/lang/${code}.traineddata.gz`;try{await fs.access(target);}catch{const response=await fetch(`https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/${code}.traineddata`,{signal:AbortSignal.timeout(90000)});if(!response.ok)throw Error(`Could not download ${code}`);const data=new Uint8Array(await response.arrayBuffer());if(data.length<1000||data.length>25*1024*1024)throw Error(`Unexpected ${code} size`);await fs.writeFile(target,gzipSync(data));}return {code,name,path:`/ocr/lang/${code}.traineddata.gz`,bytes:(await fs.stat(target)).size};}));
+const failure=results.find(r=>r.status==="rejected");if(failure)throw failure.reason;
+const files=await fs.readdir("public/ocr/core");const engines=["/ocr/worker.min.js",...files.filter(name=>/\.(js|wasm)$/.test(name)).map(name=>"/ocr/core/"+name)];
+const engineBytes=(await Promise.all(engines.map(file=>fs.stat("public"+file)))).reduce((n,file)=>n+file.size,0);
+await fs.writeFile("public/ocr/packs.json",JSON.stringify({engineBytes,engines,languages:results.map(r=>r.value)},null,2));
+const license=await fetch("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/LICENSE",{signal:AbortSignal.timeout(15000)});if(!license.ok)throw Error("Language-data license unavailable");await fs.writeFile("public/ocr/LICENSE-tessdata.txt",await license.text());
+console.log(JSON.stringify({languages:results.length,engineBytes,packedBytes:results.reduce((n,r)=>n+r.value.bytes,0)}));

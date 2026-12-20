@@ -16,6 +16,7 @@ type Job = {
   token: string;
   createdAt: number;
   filename?: string;
+  vocabulary?: string;
   type?: string;
   bytes?: string;
   credentials?: { iv: string; data: string };
@@ -96,6 +97,7 @@ export async function jobs(req: Request, env: JobEnv) {
       status: "queued",
       token,
       createdAt: Date.now(),
+      vocabulary: String(data.get("vocabulary") || "").slice(0, 1000),
       filename: "media." + (file.name.split(".").pop() || "bin"),
       type: file.type,
       bytes: btoa(binary),
@@ -180,6 +182,7 @@ export async function consume(
       const bytes = Uint8Array.from(atob(job.bytes), (c) => c.charCodeAt(0));
       data.append("file", new File([bytes], job.filename!, { type: job.type }));
       data.append("consent", "true");
+      data.append("vocabulary", job.vocabulary || "");
       if (!job.credentials || !env.JOB_CREDENTIAL_KEY)
         throw Error("Job credentials unavailable.");
       const personal = JSON.parse(

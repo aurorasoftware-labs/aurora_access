@@ -64,6 +64,9 @@ export async function transcribe(
     fetch,
   );
   output.append("model", model);
+  const vocabulary = data.get("vocabulary");
+  if (typeof vocabulary === "string" && vocabulary.trim())
+    output.append("prompt", vocabulary.slice(0, 1000));
   output.append("response_format", "verbose_json");
   output.append("timestamp_granularities[]", "segment");
   const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {

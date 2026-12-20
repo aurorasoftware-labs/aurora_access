@@ -1,3 +1,9 @@
+import AccessRuntime from "./enhancements/AccessRuntime";
+import { useFeatures } from "./enhancements/state";
+import {
+  correctCaption,
+  enhancementRoutes,
+} from "../../../packages/shared/enhancements";
 import PreferredVoice from "./PreferredVoice";
 import Login from "./Login";
 import {
@@ -22,6 +28,12 @@ import Library, { SaveButton, SyncPreferences } from "./Library";
 import Admin from "./Admin";
 import { clearAccountData, recordHistory } from "./storage";
 import { lazy, Suspense } from "react";
+const FeaturePage = lazy(() => import("./enhancements/FeaturePages"));
+const ToolDirectory = lazy(() =>
+  import("./enhancements/FeaturePages").then((module) => ({
+    default: module.ToolDirectory,
+  })),
+);
 const PageReview = lazy(() => import("./PageReview"));
 const Media = lazy(() => import("./Media"));
 const Audit = lazy(() => import("./Audit"));
@@ -235,7 +247,7 @@ export default function App() {
       "/help": "Help",
       "/accessibility": "Accessibility statement",
     };
-    document.title = `${pageNames[location.pathname] || tools.find((t) => location.pathname === "/" + t.id)?.name || "Workspace"} · Aurora Access`;
+    document.title = `${enhancementRoutes.find(([url]) => url === location.pathname)?.[1] || (location.pathname === "/tools" ? "Tool directory" : pageNames[location.pathname]) || tools.find((t) => location.pathname === "/" + t.id)?.name || "Workspace"} · Aurora Access`;
     setMenu(false);
     main.current?.focus();
   }, [location.pathname]);
@@ -282,7 +294,12 @@ export default function App() {
         { type: "AURORA_BROWSER_TEXT_ACK", nonce: data.nonce },
         window.location.origin,
       );
-      navigate("/reader", { replace: true });
+      navigate(
+        ["/reader", "/simplify", "/translate"].includes(data.destination)
+          ? data.destination
+          : "/reader",
+        { replace: true },
+      );
     }
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
@@ -336,6 +353,7 @@ export default function App() {
       className={`app ${prefs.motion ? "" : "reduced-motion"} ${prefs.large ? "large-targets" : ""}`}
       style={style}
     >
+      <AccessRuntime />
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -349,6 +367,10 @@ export default function App() {
         </Link>
         <div className="nav-caption">YOUR WORKSPACE</div>
         <nav aria-label="Main navigation">
+          <NavLink to="/tools">
+            <LayoutDashboard size={19} />
+            All tools · 25 additions
+          </NavLink>
           <NavLink to="/" end>
             <LayoutDashboard size={19} />
             Overview
@@ -493,6 +515,33 @@ export default function App() {
             </p>
           )}
           <Routes>
+            <Route
+              path="/tools"
+              element={
+                <Suspense
+                  fallback={<p role="status">Loading tool directory…</p>}
+                >
+                  <ToolDirectory />
+                </Suspense>
+              }
+            />
+            {enhancementRoutes.map(([path]) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <Suspense fallback={<p role="status">Loading tool…</p>}>
+                    <FeaturePage
+                      key={path}
+                      path={path}
+                      text={text}
+                      setText={setText}
+                      transfer={transfer}
+                    />
+                  </Suspense>
+                }
+              />
+            ))}
             {[
               "features",
               "how-it-works",
@@ -692,7 +741,11 @@ export default function App() {
               path="/media"
               element={
                 <Suspense fallback={<p role="status">Loading media tools…</p>}>
-                  <Media transfer={transfer} initialFile={mediaFile} />
+                  <Media
+                    transfer={transfer}
+                    initialFile={mediaFile}
+                    onFileChange={setMediaFile}
+                  />
                 </Suspense>
               }
             />
@@ -1090,6 +1143,12 @@ function Reader({
   const [volume, setVolume] = useState(1);
   const [active, setActive] = useState("");
   const [position, setPosition] = useState(0);
+  const readingLocation = useLocation();
+  useEffect(() => {
+    const value = new URLSearchParams(readingLocation.search).get("position");
+    if (value !== null && /^\d+$/.test(value))
+      setPosition(Math.min(text.length, Number(value)));
+  }, [readingLocation.search, text]);
   const [resume, setResume] = useState(false);
   const sections = documentSections(text);
   useEffect(() => {
@@ -1349,7 +1408,7 @@ function Reader({
     </>
   );
 }
-type Recognition = {
+export type Recognition = {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
@@ -1377,6 +1436,7 @@ function Captions({
   status: (s: string) => void;
   transfer: (s: string, to: string) => void;
 }) {
+  const { config, setTimeline } = useFeatures();
   const recognition = useRef<Recognition | null>(null);
   const started = useRef(0);
   const [recording, setRecording] = useState(false);
@@ -1389,6 +1449,9 @@ function Captions({
   const [size, setSize] = useState(prefs.captionSize);
   const display = useRef<HTMLDivElement>(null);
   useEffect(() => () => recognition.current?.abort(), []);
+  useEffect(() => {
+    setTimeline({ text: transcript, segments });
+  }, [transcript, segments, setTimeline]);
   function start() {
     const ctor =
       (
@@ -1408,13 +1471,32 @@ function Captions({
     const r = new ctor();
     recognition.current = r;
     r.lang = language;
+    const Phrase = (
+      window as unknown as {
+        SpeechRecognitionPhrase?: new (
+          phrase: string,
+          boost: number,
+        ) => unknown;
+      }
+    ).SpeechRecognitionPhrase;
+    if (Phrase && "phrases" in r) {
+      try {
+        (r as unknown as { phrases: unknown[] }).phrases =
+          config.vocabulary.map((word) => new Phrase(word, 2));
+      } catch {
+        /* Browser contextual biasing is optional. */
+      }
+    }
     r.continuous = true;
     r.interimResults = true;
     started.current = Date.now() - (segments.at(-1)?.end ?? 0) * 1000;
     r.onresult = (e) => {
       let partial = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        const text = e.results[i][0].transcript;
+        const text = correctCaption(
+          e.results[i][0].transcript,
+          config.corrections,
+        );
         if (e.results[i].isFinal) {
           setTranscript((t) => t + (t ? " " : "") + text);
           const end = (Date.now() - started.current) / 1000;
@@ -2007,6 +2089,7 @@ function VoiceControl({
   setPrefs: (p: typeof defaults) => void;
   status: (s: string) => void;
 }) {
+  const { config } = useFeatures();
   const [listening, setListening] = useState(false);
   const ref = useRef<Recognition | null>(null);
   useEffect(() => () => ref.current?.abort(), []);
@@ -2040,7 +2123,19 @@ function VoiceControl({
         "open settings": "/settings",
         "show help": "/help",
       };
-      if (commands[command]) navigate(commands[command]);
+      const custom = config.voiceCommands[command];
+      const allowed = [
+        "/reader",
+        "/vision",
+        "/captions",
+        "/simplify",
+        "/translate",
+        "/settings",
+        "/tools",
+        ...enhancementRoutes.map(([url]) => url),
+      ];
+      if (custom && allowed.includes(custom)) navigate(custom);
+      else if (commands[command]) navigate(commands[command]);
       else if (command === "increase text size")
         setPrefs({ ...prefs, size: Math.min(28, prefs.size + 2) });
       else if (command === "enable high contrast")
