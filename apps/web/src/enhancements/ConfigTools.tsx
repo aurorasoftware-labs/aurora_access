@@ -1,8 +1,10 @@
+import { finalRoutes } from "../finish/core";
 import { additionalRoutes } from "../advanced/core";
 import { useState } from "react";
 import { enhancementRoutes } from "../../../../packages/shared/enhancements";
 import { useFeatures } from "./state";
 export const destinations = [
+  ...finalRoutes,
   ...[
     "reader",
     "vision",

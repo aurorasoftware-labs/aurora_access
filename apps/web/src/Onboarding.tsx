@@ -66,7 +66,7 @@ export default function Onboarding({
       } else localStorage.setItem("aurora.guest-setup", "true");
       localStorage.setItem("aurora.history", history ? "enabled" : "disabled");
       onComplete?.();
-      navigate("/tools", { replace: true });
+      navigate("/home", { replace: true });
     } catch (e) {
       setMessage(
         (e as Error).message +

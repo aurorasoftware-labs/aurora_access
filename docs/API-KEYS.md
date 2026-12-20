@@ -63,3 +63,7 @@ For Windows signing, optional GitHub Actions secrets are `WINDOWS_SIGNING_PFX_B6
 ## First-account setup
 
 New accounts and accounts without a completed setup profile go through `/welcome`. Add Groq/OpenRouter/Gemini keys in the AI connections step; model defaults are already filled. Keys are optional for local tools, remain only in tab memory, and are excluded from profile, cloud preferences and exports. Reloading or changing accounts clears them; re-enter them under account connections when needed. Setup saves display/language/speech/caption preferences and a private name/purpose profile. No credits are spent just by entering a key.
+
+## Final lesson and subtitle tools
+
+`/learn` and `/transcripts/translate` use the existing visitor-supplied personal keys. Each AI step requires an explicit button press and consent. The owner-key demo remains limited to its preset data and existing quotas. No new owner secret is required. Privacy receipts record metadata only for instrumented operations, never provider keys or document text.

@@ -2,7 +2,11 @@
 
 This report supersedes earlier foundation-status notes. The latest review branch is `codex/aurora-access` in `aurorasoftware-labs/aurora_access`.
 
-## Latest batch: 35 tools and first-account setup
+## Final feature batch: 14 workspace improvements
+
+The final requested scope is implemented and frozen. `/home` is the workspace entry, `/start` chooses a goal, and `/learn` connects the lesson steps. The other final routes cover review, receipts, sharing, visibility, undo/redo, selective processing, translated subtitles, saved-text search, coverage, OCR proofreading and print. See [FINAL-14-PROGRESS.md](FINAL-14-PROGRESS.md) for exact bounds and verification. The previous preset demo remains available; competition evidence/video work is deferred as requested. The directory now lists 74 additions plus separate original core modules.
+
+## Previous batch: 35 tools and first-account setup
 
 The new batch adds 35 independently addressable tools and a six-step profile/accessibility/privacy/API setup flow. The searchable directory now includes 60 tools across both batches. See [the latest feature matrix](FEATURE-35-PROGRESS.md) and FEATURE-35-EVIDENCE.json for exact scope and verification boundaries. Profiles are owner-scoped, optional device content is explicitly saved, and the shared feature board requires authentication with server-enforced voting and moderation rules. Keys remain excluded from profiles and exports. Existing/new accounts missing the new profile complete setup once.
 

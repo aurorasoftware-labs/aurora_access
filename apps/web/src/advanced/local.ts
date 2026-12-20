@@ -1,3 +1,4 @@
+import { emitReceipt } from "../finish/tracking";
 import { applyPronunciations } from "./core";
 import { useEffect, useState } from "react";
 import { auth } from "../auth";
@@ -43,6 +44,13 @@ export function useLocal<T>(name: string, fallback: T) {
       );
     localStorage.setItem(localKey(name), raw);
     setValue(next);
+    emitReceipt({
+      operation: "Saved optional device data",
+      destination: "device",
+      status: "completed",
+      characters: raw.length,
+      storage: "Explicit device save; remains until removed or session cleanup",
+    });
     window.dispatchEvent(new Event("aurora-extra-change"));
   }
   return [value, save] as const;

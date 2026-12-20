@@ -1,8 +1,11 @@
+import { useWorkbench } from "./finish/state";
+import { emitReceipt } from "./finish/tracking";
 import { useFeatures } from "./enhancements/state";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 export default function OCR({ onText }: { onText: (text: string) => void }) {
   const { config } = useFeatures();
+  const { setProof } = useWorkbench();
   const [status, setStatus] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,6 +28,14 @@ export default function OCR({ onText }: { onText: (text: string) => void }) {
       });
       const { data } = await worker.recognize(file);
       onText(data.text);
+      setProof({ file, recognized: data.text, corrected: data.text });
+      emitReceipt({
+        operation: "Local image OCR",
+        destination: "local",
+        status: "completed",
+        characters: data.text.length,
+        storage: "Image/text in tab memory; no provider upload",
+      });
       setStatus("OCR complete. Check extracted text for errors.");
     } catch {
       setStatus(
@@ -60,6 +71,7 @@ export default function OCR({ onText }: { onText: (text: string) => void }) {
       <button disabled={!file || busy} onClick={run}>
         Extract text locally
       </button>
+      <Link to="/reader/proofread">Compare image and OCR text</Link>
       <p role="status">{status}</p>
     </section>
   );

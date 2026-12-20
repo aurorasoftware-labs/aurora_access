@@ -1,3 +1,4 @@
+import { emitReceipt } from "./finish/tracking";
 import { normalizeText } from "./advanced/core";
 import { auth } from "./auth";
 import { preferences, type defaults } from "../../../packages/shared";
@@ -11,6 +12,13 @@ export async function savePreferences(p: typeof defaults) {
   await sdk.setDoc(sdk.doc(db, "users", uid), {
     preferences: JSON.stringify(p),
     updatedAt: Date.now(),
+  });
+  emitReceipt({
+    operation: "Save account preferences",
+    destination: "cloud",
+    status: "completed",
+    characters: JSON.stringify(p).length,
+    storage: "Private Firebase preferences until deleted",
   });
 }
 export async function loadPreferences() {
@@ -35,6 +43,13 @@ export async function saveContent(text: string, title: string) {
     text,
     title: title.slice(0, 120) || "Untitled content",
     createdAt: Date.now(),
+  });
+  emitReceipt({
+    operation: "Save private document",
+    destination: "cloud",
+    status: "completed",
+    characters: text.length,
+    storage: "Private Firebase saved text until deleted",
   });
 }
 export async function recordHistory(tool: string) {

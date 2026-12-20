@@ -1,3 +1,7 @@
+import { emitReceipt, emitResult } from "./finish/tracking";
+import { useWorkbench } from "./finish/state";
+import { finalRoutes } from "./finish/core";
+import { WorkspaceBar, SmartNavLink } from "./finish/navigation";
 import { readLocal } from "./advanced/local";
 import { applyPronunciations } from "./advanced/core";
 import AdvancedRuntime from "./advanced/Runtime";
@@ -33,6 +37,7 @@ import Library, { SaveButton, SyncPreferences } from "./Library";
 import Admin from "./Admin";
 import { clearAccountData, recordHistory, loadPreferences } from "./storage";
 import { lazy, Suspense } from "react";
+const FinalPage = lazy(() => import("./finish/FinalPage"));
 const AdvancedPage = lazy(() => import("./advanced/AdvancedPage"));
 const FeaturePage = lazy(() => import("./enhancements/FeaturePages"));
 const ToolDirectory = lazy(() =>
@@ -167,6 +172,7 @@ export default function App() {
       return defaults;
     }
   });
+  const { capture, visit } = useWorkbench();
   const [text, setText] = useState("");
   const [mediaFile, setMediaFile] = useState<File | null>(null);
   const [original, setOriginal] = useState("");
@@ -272,7 +278,8 @@ export default function App() {
   }, []);
   useEffect(() => {
     const pageNames: Record<string, string> = {
-      "/": "Overview",
+      "/": "Your home",
+      "/overview": "Overview",
       "/login": "Sign in",
       "/auth/login": "Sign in",
       "/settings": "Accessibility settings",
@@ -300,7 +307,7 @@ export default function App() {
       "/help": "Help",
       "/accessibility": "Accessibility statement",
     };
-    document.title = `${[...enhancementRoutes, ...additionalRoutes].find(([url]) => url === location.pathname)?.[1] || (location.pathname === "/tools" ? "Tool directory" : pageNames[location.pathname]) || tools.find((t) => location.pathname === "/" + t.id)?.name || "Workspace"} · Aurora Access`;
+    document.title = `${[...enhancementRoutes, ...additionalRoutes, ...finalRoutes].find(([url]) => url === location.pathname)?.[1] || (location.pathname === "/tools" ? "Tool directory" : pageNames[location.pathname]) || tools.find((t) => location.pathname === "/" + t.id)?.name || "Workspace"} · Aurora Access`;
     setMenu(false);
     main.current?.focus();
   }, [location.pathname]);
@@ -357,6 +364,32 @@ export default function App() {
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
   }, [navigate]);
+  useEffect(() => {
+    const timer = setTimeout(
+      () =>
+        capture({
+          source: text,
+          output: result,
+          original,
+          at: Date.now(),
+          label: result ? "Source and result" : "Source edit",
+        }),
+      350,
+    );
+    return () => clearTimeout(timer);
+  }, [text, result, original, capture]);
+  useEffect(() => {
+    if (!publicEntry) visit(location.pathname);
+  }, [location.pathname, publicEntry, visit]);
+  function restoreWorkspace(v: {
+    source: string;
+    output: string;
+    original: string;
+  }) {
+    setText(v.source);
+    setResult(v.output);
+    setOriginal(v.original);
+  }
   function transfer(value: string, to: string) {
     setText(value);
     setResult("");
@@ -467,72 +500,80 @@ export default function App() {
         </Link>
         <div className="nav-caption">YOUR WORKSPACE</div>
         <nav aria-label="Main navigation">
-          <NavLink to="/tools">
+          <SmartNavLink to="/home">
+            <LayoutDashboard size={19} />
+            Your home
+          </SmartNavLink>
+          <SmartNavLink to="/start">
+            <Sparkles size={19} />
+            Help me…
+          </SmartNavLink>
+          <SmartNavLink to="/tools">
             <LayoutDashboard size={19} />
             All tools
-          </NavLink>
-          <NavLink to="/" end>
+          </SmartNavLink>
+          <SmartNavLink to="/overview" end>
             <LayoutDashboard size={19} />
             Overview
-          </NavLink>
+          </SmartNavLink>
           {tools.map((t) => (
-            <NavLink key={t.id} to={"/" + t.id}>
+            <SmartNavLink key={t.id} to={"/" + t.id}>
               <t.icon size={19} />
               {t.name.replace("Aurora ", "")}
-            </NavLink>
+            </SmartNavLink>
           ))}
-          <NavLink to="/companion">
+          <SmartNavLink to="/companion">
             <BookOpen size={19} />
             Windows companion
-          </NavLink>
-          <NavLink to="/screen">
+          </SmartNavLink>
+          <SmartNavLink to="/screen">
             <Eye size={19} />
             Screen Assist
-          </NavLink>
-          <NavLink to="/status">
+          </SmartNavLink>
+          <SmartNavLink to="/status">
             <ShieldCheck size={19} />
             Service status
-          </NavLink>
-          <NavLink to="/welcome">
+          </SmartNavLink>
+          <SmartNavLink to="/welcome">
             <Settings size={19} />
             Quick setup
-          </NavLink>
-          <NavLink to="/feedback">
+          </SmartNavLink>
+          <SmartNavLink to="/feedback">
             <Headphones size={19} />
             Feedback
-          </NavLink>
-          <NavLink to="/demo">
+          </SmartNavLink>
+          <SmartNavLink to="/demo">
             <GraduationCap size={19} />
             Guided demo
-          </NavLink>
-          <NavLink to="/saved">
+          </SmartNavLink>
+          <SmartNavLink to="/saved">
             <FileText size={19} />
             Saved content
-          </NavLink>
-          <NavLink to="/history">
+          </SmartNavLink>
+          <SmartNavLink to="/history">
             <FileText size={19} />
             History
-          </NavLink>
-          <NavLink to="/admin">
+          </SmartNavLink>
+          <SmartNavLink to="/admin">
             <ShieldCheck size={19} />
             Management
-          </NavLink>
-          <NavLink to="/web">
+          </SmartNavLink>
+          <SmartNavLink to="/web">
             <BookOpen size={19} />
             Web reader
-          </NavLink>
-          <NavLink to="/audit">
+          </SmartNavLink>
+          <SmartNavLink to="/audit">
             <ShieldCheck size={19} />
             Accessibility audit
-          </NavLink>
-          <NavLink to="/media">
+          </SmartNavLink>
+          <SmartNavLink to="/media">
             <FileText size={19} />
             Media
-          </NavLink>
-          <NavLink to="/classroom">
+          </SmartNavLink>
+          <SmartNavLink to="/classroom">
             <GraduationCap size={19} />
             Classroom<span className="new">FOCUS</span>
-          </NavLink>
+          </SmartNavLink>
         </nav>
         <div className="sidebar-bottom">
           <div className="privacy-mini">
@@ -540,14 +581,14 @@ export default function App() {
             <strong>Designed around you.</strong>
             <p>Your content stays in your control. No account needed.</p>
           </div>
-          <NavLink to="/settings">
+          <SmartNavLink to="/settings">
             <Settings size={18} />
             Accessibility settings
-          </NavLink>
-          <NavLink to="/help">
+          </SmartNavLink>
+          <SmartNavLink to="/help">
             <Headphones size={18} />
             Help & information
-          </NavLink>
+          </SmartNavLink>
           <div className="lab-credit">
             AURORA SOFTWARE LABS
             <br />
@@ -614,7 +655,29 @@ export default function App() {
               connection.
             </p>
           )}
+          <WorkspaceBar restore={restoreWorkspace} />
           <Routes>
+            <Route path="/" element={<Navigate to="/home" replace />} />
+            {finalRoutes.map(([path]) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <Suspense fallback={<p role="status">Loading workspace…</p>}>
+                    <FinalPage
+                      key={path + user?.uid}
+                      path={path}
+                      text={text}
+                      setText={setText}
+                      output={result}
+                      setOutput={setResult}
+                      transfer={transfer}
+                      restore={restoreWorkspace}
+                    />
+                  </Suspense>
+                }
+              />
+            ))}
             <Route
               path="/tools"
               element={
@@ -722,7 +785,7 @@ export default function App() {
             <Route path="/admin" element={<Admin />} />
             <Route path="/management" element={<Admin />} />
             <Route
-              path="/"
+              path="/overview"
               element={
                 <>
                   <div className="eyebrow">ACCESSIBILITY, MADE PERSONAL</div>
@@ -1906,6 +1969,13 @@ function Transform({
     setOriginal(text);
     setResult("");
     abort.current = new AbortController();
+    const receipt = emitReceipt({
+      operation,
+      destination: "personal-provider",
+      status: "started",
+      characters: text.length,
+      storage: "Memory processing; no automatic save",
+    });
     try {
       const res = await fetch(
         (import.meta.env.VITE_API_URL || "") + "/api/process",
@@ -1932,11 +2002,29 @@ function Transform({
       const data = await res.json();
       if (!res.ok) throw Error(data.error || "Processing failed.");
       setResult(data.text);
+      emitResult(text, data.text, operation);
+      emitReceipt({
+        id: receipt,
+        operation,
+        destination: "personal-provider",
+        status: "completed",
+        characters: text.length,
+        provider: data.provider,
+        storage: "Result in tab memory; provider retention terms apply",
+      });
       void recordHistory(kind).catch(() =>
         status("Result ready; optional history could not be saved."),
       );
       status(`AI-generated output from ${data.provider}. Review for accuracy.`);
     } catch (e) {
+      emitReceipt({
+        id: receipt,
+        operation,
+        destination: "personal-provider",
+        status: (e as Error).name === "AbortError" ? "cancelled" : "failed",
+        characters: text.length,
+        storage: "No automatic save; provider processing may have started",
+      });
       status(
         (e as Error).name === "AbortError"
           ? "Processing cancelled."
@@ -2284,6 +2372,7 @@ function VoiceControl({
         "/tools",
         ...enhancementRoutes.map(([url]) => url),
         ...additionalRoutes.map(([url]) => url),
+        ...finalRoutes.map(([url]) => url),
       ];
       if (custom && allowed.includes(custom)) navigate(custom);
       else if (Object.hasOwn(commands, command)) navigate(commands[command]);
