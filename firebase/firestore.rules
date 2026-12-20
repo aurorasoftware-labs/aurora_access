@@ -1,3 +1,6 @@
+// users/{uid}/settings/profile: bounded name, purpose, language; setupComplete bool; updatedAt int. Owner only.
+// featureRequests/{id}: title120, body1500, authorUid immutable, createdAt server timestamp, status enum.
+// featureRequests/{id}/votes/{uid}: createdAt server timestamp, one create per voter UID.
 // users/{uid}: preferences JSON string <= 10 KB, updatedAt integer.
 // users/{uid}/saved/{id}: title <=120 chars, text <=100000 chars, createdAt integer.
 // users/{uid}/history/{id}: tool <=30 chars, createdAt integer. No content.
@@ -11,13 +14,25 @@ service cloud.firestore {
   function validBookmark(){let d=request.resource.data;return d.keys().hasAll(['id','title','text','position','updatedAt']) && d.keys().hasOnly(['id','title','text','position','updatedAt']) && d.id is string && d.id.size()<=80 && d.title is string && d.title.size()>0 && d.title.size()<=120 && d.text is string && d.text.size()>0 && d.text.size()<=40000 && d.position is int && d.position>=0 && d.position<=d.text.size() && d.updatedAt is int;}
   function validHistory(){let d=request.resource.data;return d.keys().hasAll(['tool','createdAt']) && d.keys().hasOnly(['tool','createdAt']) && d.tool is string && d.tool.size()<=30 && d.createdAt is int;}
   function validFeedback(){let d=request.resource.data;return d.keys().hasAll(['message','createdAt']) && d.keys().hasOnly(['message','createdAt']) && d.message is string && d.message.size()>0 && d.message.size()<=4000 && d.createdAt is int;}
+  function validSettingsProfile(){let d=request.resource.data;return d.keys().hasAll(['name','purpose','language','setupComplete','updatedAt'])&&d.keys().hasOnly(['name','purpose','language','setupComplete','updatedAt'])&&d.name is string&&d.name.size()<=80&&d.purpose is string&&d.purpose.size()<=120&&d.language is string&&d.language.size()<=60&&d.setupComplete is bool&&d.updatedAt is int;}
+  function validFeatureRequest(){let d=request.resource.data;return d.keys().hasAll(['title','body','status','authorUid','createdAt'])&&d.keys().hasOnly(['title','body','status','authorUid','createdAt'])&&d.title is string&&d.title.size()>0&&d.title.size()<=120&&d.body is string&&d.body.size()>0&&d.body.size()<=1500&&d.status in ['proposed','planned','building','released','declined']&&d.authorUid is string&&d.createdAt is timestamp;}
+  function validVote(){let d=request.resource.data;return d.keys().hasAll(['createdAt'])&&d.keys().hasOnly(['createdAt'])&&d.createdAt is timestamp;}
   match /users/{uid}{
    allow read,delete: if owner(uid);
    allow create,update: if owner(uid) && validProfile();
+   match /settings/profile {allow read,delete:if owner(uid);allow create,update:if owner(uid)&&validSettingsProfile();}
    match /saved/{id}{allow read,delete: if owner(uid);allow create,update: if owner(uid)&&validSaved();}
    match /bookmarks/{id}{allow read,delete:if owner(uid);allow create,update:if owner(uid)&&validBookmark()&&request.resource.data.id==id;}
    match /history/{id}{allow read,delete: if owner(uid);allow create,update: if owner(uid)&&validHistory();}
    match /feedback/{id}{allow read,delete: if owner(uid);allow create,update: if owner(uid)&&validFeedback();}
+  }
+  // Shared authenticated board: immutable author/timestamp, bounded content, admin-only status.
+  match /featureRequests/{id} {
+   allow read:if request.auth!=null;
+   allow create:if request.auth!=null&&validFeatureRequest()&&request.resource.data.status=='proposed'&&request.resource.data.authorUid==request.auth.uid&&request.resource.data.createdAt==request.time;
+   allow update:if request.auth!=null&&request.auth.token.admin==true&&validFeatureRequest()&&request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+   allow delete:if request.auth!=null&&resource.data.authorUid==request.auth.uid;
+   match /votes/{uid}{allow read:if request.auth!=null&&exists(/databases/$(database)/documents/featureRequests/$(id));allow create:if request.auth!=null&&request.auth.uid==uid&&exists(/databases/$(database)/documents/featureRequests/$(id))&&validVote()&&request.resource.data.createdAt==request.time;allow delete:if request.auth!=null&&request.auth.uid==uid;}
   }
   match /{parent=**}/feedback/{id}{allow read,delete:if request.auth!=null && request.auth.token.admin==true;}
 match /{document=**}{allow read,write:if false;}

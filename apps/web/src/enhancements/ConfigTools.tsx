@@ -1,3 +1,4 @@
+import { additionalRoutes } from "../advanced/core";
 import { useState } from "react";
 import { enhancementRoutes } from "../../../../packages/shared/enhancements";
 import { useFeatures } from "./state";
@@ -11,6 +12,7 @@ export const destinations = [
     "settings",
     "tools",
   ].map((name) => ["/" + name, name] as const),
+  ...additionalRoutes.map(([path, title]) => [path, title] as const),
   ...enhancementRoutes.map(([path, title]) => [path, title] as const),
 ];
 export default function ConfigTools({ path }: { path: string }) {

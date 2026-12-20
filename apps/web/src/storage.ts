@@ -1,3 +1,4 @@
+import { normalizeText } from "./advanced/core";
 import { auth } from "./auth";
 import { preferences, type defaults } from "../../../packages/shared";
 async function database() {
@@ -21,6 +22,15 @@ export async function saveContent(text: string, title: string) {
   const { sdk, db, uid } = await database();
   if (!text.trim() || text.length > 100000)
     throw Error("Save 1–100,000 characters.");
+  const existing = await sdk.getDocs(
+    sdk.query(sdk.collection(db, "users", uid, "saved"), sdk.limit(1000)),
+  );
+  if (
+    existing.docs.some(
+      (d) => normalizeText(d.data().text || "") === normalizeText(text),
+    )
+  )
+    throw Error("This document is already in your cloud library.");
   await sdk.setDoc(sdk.doc(sdk.collection(db, "users", uid, "saved")), {
     text,
     title: title.slice(0, 120) || "Untitled content",
@@ -58,7 +68,13 @@ export async function removeItem(kind: string, id: string) {
 }
 export async function clearAccountData() {
   const { sdk, db, uid } = await database();
-  for (const name of ["saved", "history", "feedback", "bookmarks"]) {
+  for (const name of [
+    "saved",
+    "history",
+    "feedback",
+    "bookmarks",
+    "settings",
+  ]) {
     while (true) {
       const snapshot = await sdk.getDocs(
         sdk.query(sdk.collection(db, "users", uid, name), sdk.limit(100)),

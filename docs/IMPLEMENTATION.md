@@ -2,7 +2,11 @@
 
 This report supersedes earlier foundation-status notes. The latest review branch is `codex/aurora-access` in `aurorasoftware-labs/aurora_access`.
 
-## Latest additions
+## Latest batch: 35 tools and first-account setup
+
+The new batch adds 35 independently addressable tools and a six-step profile/accessibility/privacy/API setup flow. The searchable directory now includes 60 tools across both batches. See [the latest feature matrix](FEATURE-35-PROGRESS.md) and FEATURE-35-EVIDENCE.json for exact scope and verification boundaries. Profiles are owner-scoped, optional device content is explicitly saved, and the shared feature board requires authentication with server-enforced voting and moderation rules. Keys remain excluded from profiles and exports. Existing/new accounts missing the new profile complete setup once.
+
+## Previous batch: 25 additions
 
 All 25 requested additions are implemented with independent routes, a searchable `/tools` directory and normal browser history. See [the feature matrix](FEATURE-25-PROGRESS.md) for the complete list, behaviour boundaries and verification evidence. New optional capabilities include bilingual captions, document study tools, private cross-device bookmarks, downloadable English WAV speech, seven OCR language packs, extension context actions and atomic daily demo budgets. Frontend release awaits PR merge; backend migration and bookmark rules are deployed.
 

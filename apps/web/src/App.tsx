@@ -1,3 +1,8 @@
+import { readLocal } from "./advanced/local";
+import { applyPronunciations } from "./advanced/core";
+import AdvancedRuntime from "./advanced/Runtime";
+import { additionalRoutes } from "./advanced/core";
+import { loadProfile } from "./advanced/cloud";
 import AccessRuntime from "./enhancements/AccessRuntime";
 import { useFeatures } from "./enhancements/state";
 import {
@@ -26,8 +31,9 @@ import Demo from "./Demo";
 import OCR from "./OCR";
 import Library, { SaveButton, SyncPreferences } from "./Library";
 import Admin from "./Admin";
-import { clearAccountData, recordHistory } from "./storage";
+import { clearAccountData, recordHistory, loadPreferences } from "./storage";
 import { lazy, Suspense } from "react";
+const AdvancedPage = lazy(() => import("./advanced/AdvancedPage"));
 const FeaturePage = lazy(() => import("./enhancements/FeaturePages"));
 const ToolDirectory = lazy(() =>
   import("./enhancements/FeaturePages").then((module) => ({
@@ -169,6 +175,12 @@ export default function App() {
   const [online, setOnline] = useState(navigator.onLine);
   const [menu, setMenu] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [setupState, setSetupState] = useState<
+    "loading" | "needed" | "complete" | "error"
+  >("loading");
+  const { setProviders: clearProviders } = usePersonalProviders();
+  const { setTimeline: clearTimeline, setStudy: clearStudy } = useFeatures();
+  const previousUser = useRef<string | null>(null);
   const [authReady, setAuthReady] = useState(!auth);
   const [guest, setGuest] = useState(() => {
     try {
@@ -197,7 +209,48 @@ export default function App() {
   useEffect(() => {
     if (auth)
       return onAuthStateChanged(auth, (next) => {
+        if (previousUser.current !== next?.uid) {
+          clearProviders([]);
+          clearTimeline({ text: "", segments: [] });
+          clearStudy({});
+          setText("");
+          setResult("");
+        }
+        previousUser.current = next?.uid || null;
         setUser(next);
+        setSetupState(next ? "loading" : "complete");
+        if (
+          next &&
+          !navigator.onLine &&
+          localStorage.getItem("aurora.setup." + next.uid) === "complete"
+        )
+          setSetupState("complete");
+        if (next && navigator.onLine) {
+          const uid = next.uid;
+          void loadProfile()
+            .then((p) => {
+              if (auth?.currentUser?.uid !== uid) return;
+              if (p?.setupComplete)
+                localStorage.setItem("aurora.setup." + uid, "complete");
+              if (p?.setupComplete)
+                void loadPreferences()
+                  .then((value) => {
+                    if (value && auth?.currentUser?.uid === uid)
+                      setPrefs(value);
+                  })
+                  .catch(() => {});
+              setSetupState(p?.setupComplete ? "complete" : "needed");
+            })
+            .catch(() => {
+              if (auth?.currentUser?.uid === uid)
+                setSetupState(
+                  !navigator.onLine &&
+                    localStorage.getItem("aurora.setup." + uid) === "complete"
+                    ? "complete"
+                    : "error",
+                );
+            });
+        }
         if (next) {
           setGuest(false);
           try {
@@ -247,7 +300,7 @@ export default function App() {
       "/help": "Help",
       "/accessibility": "Accessibility statement",
     };
-    document.title = `${enhancementRoutes.find(([url]) => url === location.pathname)?.[1] || (location.pathname === "/tools" ? "Tool directory" : pageNames[location.pathname]) || tools.find((t) => location.pathname === "/" + t.id)?.name || "Workspace"} · Aurora Access`;
+    document.title = `${[...enhancementRoutes, ...additionalRoutes].find(([url]) => url === location.pathname)?.[1] || (location.pathname === "/tools" ? "Tool directory" : pageNames[location.pathname]) || tools.find((t) => location.pathname === "/" + t.id)?.name || "Workspace"} · Aurora Access`;
     setMenu(false);
     main.current?.focus();
   }, [location.pathname]);
@@ -348,12 +401,59 @@ export default function App() {
         }}
       />
     );
+  if (
+    user &&
+    !publicEntry &&
+    location.pathname !== "/welcome" &&
+    setupState === "loading"
+  )
+    return (
+      <main className="auth-screen">
+        <p role="status">Loading your workspace profile…</p>
+      </main>
+    );
+  if (
+    user &&
+    !publicEntry &&
+    location.pathname !== "/welcome" &&
+    setupState === "needed"
+  )
+    return <Navigate to="/welcome" replace />;
+  if (
+    user &&
+    !publicEntry &&
+    location.pathname !== "/welcome" &&
+    setupState === "error"
+  )
+    return (
+      <main className="auth-screen">
+        <h1>Profile connection unavailable</h1>
+        <p>
+          Reconnect to check your setup status, or open setup to save your
+          profile.
+        </p>
+        <button
+          onClick={() => {
+            setSetupState("loading");
+            void loadProfile()
+              .then((p) =>
+                setSetupState(p?.setupComplete ? "complete" : "needed"),
+              )
+              .catch(() => setSetupState("error"));
+          }}
+        >
+          Retry
+        </button>
+        <Link to="/welcome">Open setup</Link>
+      </main>
+    );
   return (
     <div
       className={`app ${prefs.motion ? "" : "reduced-motion"} ${prefs.large ? "large-targets" : ""}`}
       style={style}
     >
       <AccessRuntime />
+      <AdvancedRuntime />
       <a className="skip" href="#main">
         Skip to content
       </a>
@@ -525,6 +625,25 @@ export default function App() {
                 </Suspense>
               }
             />
+            {additionalRoutes.map(([path]) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  <Suspense fallback={<p role="status">Loading tool…</p>}>
+                    <AdvancedPage
+                      key={path + user?.uid}
+                      path={path}
+                      text={text}
+                      setText={setText}
+                      transfer={transfer}
+                      prefs={prefs}
+                      setPrefs={setPrefs}
+                    />
+                  </Suspense>
+                }
+              />
+            ))}
             {enhancementRoutes.map(([path]) => (
               <Route
                 key={path}
@@ -532,7 +651,7 @@ export default function App() {
                 element={
                   <Suspense fallback={<p role="status">Loading tool…</p>}>
                     <FeaturePage
-                      key={path}
+                      key={path + user?.uid}
                       path={path}
                       text={text}
                       setText={setText}
@@ -561,7 +680,20 @@ export default function App() {
             <Route path="/status" element={<Status />} />
             <Route
               path="/welcome"
-              element={<Onboarding setPrefs={setPrefs} />}
+              element={
+                <Onboarding
+                  prefs={prefs}
+                  setPrefs={setPrefs}
+                  onComplete={() => {
+                    setSetupState("complete");
+                    if (user)
+                      localStorage.setItem(
+                        "aurora.setup." + user.uid,
+                        "complete",
+                      );
+                  }}
+                />
+              }
             />
             <Route path="/feedback" element={<Feedback />} />
             <Route
@@ -1210,15 +1342,24 @@ function Reader({
     }
     window.speechSynthesis?.cancel();
     const offset = position;
-    const utterance = new SpeechSynthesisUtterance(text.slice(offset));
+    const spoken = applyPronunciations(
+      text.slice(offset),
+      readLocal("pronunciation", []),
+    );
+    const utterance = new SpeechSynthesisUtterance(spoken.text);
     utterance.lang = prefs.language;
     utterance.rate = rate;
     utterance.pitch = pitch;
     utterance.volume = volume;
     utterance.voice = voices.find((v) => v.voiceURI === voice) ?? null;
     utterance.onboundary = (e) => {
-      setPosition(offset + e.charIndex);
-      setActive(currentSentence(text, offset + e.charIndex));
+      setPosition(offset + (spoken.positions[e.charIndex] ?? e.charIndex));
+      setActive(
+        currentSentence(
+          text,
+          offset + (spoken.positions[e.charIndex] ?? e.charIndex),
+        ),
+      );
     };
     utterance.onend = () => {
       status("Reading finished.");
@@ -1774,6 +1915,10 @@ function Transform({
           signal: abort.current.signal,
           body: JSON.stringify({
             operation,
+            terminology:
+              operation === "translate"
+                ? readLocal("translation-glossary", [])
+                : undefined,
             providers: providers.filter((p) => p.key),
             text,
             image: kind === "vision" ? image : undefined,
@@ -2072,6 +2217,9 @@ function Account({
           </button>
         </div>
       </section>
+      <Link className="button" to="/welcome">
+        Edit profile and workspace setup
+      </Link>
       <details className="panel">
         <summary>Use my own API connections</summary>
         <PersonalKeys />
@@ -2135,6 +2283,7 @@ function VoiceControl({
         "/settings",
         "/tools",
         ...enhancementRoutes.map(([url]) => url),
+        ...additionalRoutes.map(([url]) => url),
       ];
       if (custom && allowed.includes(custom)) navigate(custom);
       else if (Object.hasOwn(commands, command)) navigate(commands[command]);

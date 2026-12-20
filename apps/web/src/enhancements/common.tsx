@@ -1,3 +1,4 @@
+import { readLocal } from "../advanced/local";
 import { useEffect, useRef, useState } from "react";
 import { PersonalKeyHint, usePersonalProviders } from "../PersonalProviders";
 export function Consent({
@@ -67,6 +68,9 @@ export function useAI() {
           language: "English",
           consent: true,
           providers: providers.filter((p) => p.key),
+          ...(extra.operation === "translate"
+            ? { terminology: readLocal("translation-glossary", []) }
+            : {}),
           ...extra,
         }),
       });

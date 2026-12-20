@@ -1,3 +1,4 @@
+import { additionalRoutes } from "../advanced/core";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { enhancementRoutes } from "../../../../packages/shared/enhancements";
@@ -23,11 +24,25 @@ const groupNames: Record<string, string> = {
   browser: "Browser",
   audit: "Website audit",
   budget: "Management",
+  language: "Languages",
+  library: "Library",
+  learning: "Study",
+  document: "Documents",
+  assistance: "Assistance",
+  voice: "Speech",
+  privacy: "Privacy",
+  profile: "Profiles",
+  book: "Books",
+  structured: "Structured reading",
+  caption: "Captions",
+  visual: "Images",
+  community: "Community",
 };
 export function ToolDirectory() {
   const [query, setQuery] = useState("");
-  const selected = enhancementRoutes.filter(([url, title, group]) =>
-    `${url} ${title} ${group}`.toLowerCase().includes(query.toLowerCase()),
+  const selected = [...enhancementRoutes, ...additionalRoutes].filter(
+    ([url, title, group]) =>
+      `${url} ${title} ${group}`.toLowerCase().includes(query.toLowerCase()),
   );
   return (
     <>

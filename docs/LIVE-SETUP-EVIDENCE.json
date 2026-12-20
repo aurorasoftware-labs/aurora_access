@@ -1,0 +1,66 @@
+{
+  "at": "2026-12-20T10:39:30.702Z",
+  "project": "asl-aurora-access",
+  "evidence": [
+    {
+      "check": "own onboarding profile save",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "check": "own onboarding profile read",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "check": "other account cannot read profile",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "other account cannot overwrite profile",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "API keys rejected from profile schema",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "authenticated suggestion create",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "check": "unauthenticated board read denied",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "ordinary account cannot set roadmap status",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "one vote under own UID",
+      "status": 200,
+      "pass": true
+    },
+    {
+      "check": "duplicate vote update denied",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "another account cannot remove vote",
+      "status": 403,
+      "pass": true
+    },
+    {
+      "check": "own vote removal",
+      "status": 200,
+      "pass": true
+    }
+  ]
+}

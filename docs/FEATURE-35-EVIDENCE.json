@@ -1,0 +1,23 @@
+{
+  "recordedAt": "2026-12-20T11:01:20.615074+00:00",
+  "implementedRoutes": 35,
+  "toolDirectoryTotal": 60,
+  "verification": {
+    "vitest": 37,
+    "maintenance": 3,
+    "browserNewRouteHeadings": 35,
+    "browserGuestSetupSteps": 6,
+    "browserDisplaySizeChange": 20,
+    "browserRedaction": true,
+    "browserCSVTable": true,
+    "browserSeparateCaptionWindow": true,
+    "firestore": "LIVE-SETUP-EVIDENCE.json",
+    "paidProviderCalls": 0
+  },
+  "notClaimed": [
+    "All provider/microphone workflows verified live",
+    "Browser file-import acceptance: picker stalled",
+    "Universal EPUB/DAISY/document compatibility",
+    "Full WCAG or PDF/UA conformance"
+  ]
+}
