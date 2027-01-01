@@ -1,11 +1,7 @@
 # Security
 
-Report security issues privately through the repository owner's GitHub profile; do not publish credentials or private uploads in issues.
+Please report suspected vulnerabilities privately to the repository owner through GitHub's private vulnerability reporting feature, if enabled, or another private contact channel listed on the owner's GitHub profile. Do not publish credentials, private uploads, exploit details, or personal data in issues. Include the affected commit, reproduction steps, observed behavior, and impact. Do not test against accounts or content you do not control.
 
-The API has fixed provider destinations, bounded uploads, exact-origin CORS, per-IP Cloudflare rate limits, timeouts and ephemeral content handling. Rate limiting is approximate and does not replace provider spending caps. Guest requests are public; CORS is not authentication. There are no administrative endpoints. Firestore denies all access while persistence remains unimplemented.
+Aurora Access handles user content through local tools and configured cloud services. Provider keys and service credentials belong only in server-side secrets. Direct personal AI requests can send selected content and the user's key through the API to the selected provider; see [README.md](README.md#privacy-and-storage) and [docs/API-KEYS.md](docs/API-KEYS.md). Treat uploads, fetched pages, OCR text, and AI output as untrusted. Review changes to origin checks, rate limits, job credentials, Firebase rules, and management claims against the current implementation.
 
-Uploaded content and AI output are untrusted. Outputs render as text, not HTML. System instructions separate processing policy from uploaded content, but prompt-injection immunity is not guaranteed. No AI output triggers actions or privileged operations.
-
-Public-page fetching allows only three trusted hosts and rejects credentials, ports, unsafe protocols and redirects. New hosts require source review. Full arbitrary-URL extraction is deliberately unsupported.
-
-Before release: configure budgets/rate limits, enable Firebase providers and authorised domains, verify origin/CSP, run live failure cases and keyboard/screen-reader review. No production security certification is claimed.
+Security controls and service behavior depend on deployment configuration. CORS is not authentication, rate limits are not spending caps, and the project does not claim a security or accessibility certification. Before deployment, verify the actual origin/CSP settings, provider budgets, Firebase authorization and rules, error handling, and relevant keyboard and screen-reader workflows.

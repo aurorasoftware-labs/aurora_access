@@ -172,3 +172,7 @@ Final verification did **not** make paid provider calls. Full live AI lesson/sub
 Meaning-preservation checks are heuristic. PDF annotations attach to extracted text rather than the original PDF canvas. EPUB/DAISY support unencrypted local packages; captions, speech, screen sharing and native-app integration depend on browser/OS capabilities and consent. No universal app compatibility, full WCAG/PDF-UA certification or signed Windows binary is claimed.
 
 See [the final scope and limits](docs/FINAL-14-PROGRESS.md) for request sizes and workflow boundaries. Feature implementation is complete for the agreed scope; verification, fixes and submission preparation remain distinct activities.
+
+## Contributing and license
+
+Aurora Access is available under the [MIT License](LICENSE). To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md), the [change approval workflow](CHANGES.md), and [AGENTS.md](AGENTS.md) if you use a coding agent. The repository owner reviews proposed changes before commit, push, or PR creation, and approves merge and deployment separately. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). Bundled third-party assets retain their own licenses; see [third-party notices](docs/THIRD-PARTY.md).
