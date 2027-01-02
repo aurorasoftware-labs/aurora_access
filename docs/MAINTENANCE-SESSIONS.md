@@ -1,0 +1,5 @@
+# Maintenance sessions — January 2, 2027
+
+The existing central ASL service now supports null end times (until further notice), per-session live updates and WhatsApp support. The maintenance page includes responsive animated artwork, a pause control, reduced-motion support, escaped update text, and official channel/direct-message links. The feed reads through the same-origin edge endpoint. Manual off removes the feed immediately; timed expiry hides it immediately and database cleanup deletes entries within ten seconds. App Firebase data and API Worker remain unchanged.
+
+Local verification: six maintenance tests passed; the Pages middleware bundled and the compiled gate/client smoke checks passed. The common client passed headless Edge desktop/mobile checks for support URLs, live updates, escaped messages, new-session reset, automatic return and motion controls. Full application check results are recorded in the review package. This diff is awaiting owner approval before commit, push, PR and separately deployment.
